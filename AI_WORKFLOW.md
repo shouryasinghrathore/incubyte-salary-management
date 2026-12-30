@@ -155,3 +155,30 @@
 - Added two PostgreSQL tests that observe lock waits in both directions. When deactivation holds the employee row first, the waiting salary write sees the committed inactive status, returns HTTP 409, and adds no row. When the salary transaction holds the employee row first, deactivation waits for it and preserves the committed revision.
 - Confirmed the directory query selects the newest effective row before testing its currency and amount. The focused regression covers an older record in the requested currency and a separate same-currency history with an older amount in range and a current amount outside the range.
 - All six focused salary PostgreSQL tests passed. Backend typecheck, lint, and `git diff --check` passed. The review changes were limited to coverage and documentation. Marked T05 complete.
+
+## T06 — Compensation analytics (2026-12-30)
+
+**Prompt**
+
+> Implement only T06 from TASKS.md, following AGENTS.md and ARCHITECTURE.md. Build the Analytics module using Controller-Service-Repository and shared Prisma. Provide current compensation summary and department-wise and country-wise breakdowns. Include employee counts, salaried and unsalaried counts, total, average, minimum and maximum annual salaries. Support validated department, country and currency filters. Exclude inactive employees by default. Select each employee's latest effective salary as of the current UTC date before filtering or aggregating. Keep currencies separate. Perform aggregation in PostgreSQL using parameterized queries. Preserve exact decimal serialization and define average rounding explicitly. Handle empty datasets correctly. Follow TDD for mixed currencies, missing salaries, future revisions, inactive employees, combined filters, empty results and exact monetary aggregation. Run targeted tests and relevant checks. Update README.md and AI_WORKFLOW.md with actual results. Do not implement CSV, frontend, seeding or T07. Stop for review without committing.
+
+**Decisions**
+
+- Added HR-only summary, department, and country reports. All three accept the same filters. Inactive employees are excluded by default, and `includeInactive=true` includes them. A currency filter scopes both counts and amounts to employees with a current salary in the selected currency.
+- The shared latest-salary query uses the employee and effective date index to select the latest eligible row as of today's UTC date. Analytics left-joins that row so the unfiltered currency population includes employees with no effective salary. The currency predicate runs after that selection. The existing salary directory reuses the same query with its existing inner join.
+- PostgreSQL computes counts and monetary aggregates in one parameterized statement for each report. Monetary values are returned as two-decimal strings. The average uses the exact sum in cents and the currency-specific salaried count, rounding once to the nearest cent with half cents rounded up. Unsalaried employees are present in headcount only.
+- Empty summaries return zero counts and no currency entries. Breakdowns include groups with matching employees, including groups whose employees are all unsalaried. Empty breakdowns return no items.
+
+**Verification and review**
+
+- Before the analytics routes were implemented, all 13 focused HTTP cases and all five initial PostgreSQL cases failed with HTTP 404. After implementation, the 13 HTTP cases passed, and all five initial database cases passed under `Pacific/Kiritimati`.
+- Added a database regression for a large average just below a half-cent boundary to verify that the average is rounded only once. The final backend suite passed 114 tests, and the isolated PostgreSQL suite passed 46 tests under `Pacific/Honolulu`, including six analytics cases. The database runner removed its temporary resources.
+- Backend lint, typecheck, build, and `git diff --check` passed. T06 remains unchecked and uncommitted for human review.
+
+**Review and closeout (2026-12-30)**
+
+> Review T06 against TASKS.md and ARCHITECTURE.md. Verify current salary selection precedes currency filtering, parameterized SQL, correct aggregation and rounding, inactive employee exclusion, consistent headcounts, empty results and authorization. Document that currency-filtered counts exclude employees with no current salary and that different currencies are never aggregated together. Reuse existing passing test evidence. Run targeted checks only if changes are required. If acceptance criteria are satisfied, mark T06 complete, update AI_WORKFLOW.md, commit and push to main with the message "feat: implement currency-aware compensation analytics". Do not start T07.
+
+- Confirmed the lateral query selects at most one salary per employee on or before the current UTC date. The outer query applies the currency filter to the selected record. Prisma binds the date and filter values as parameters, and the report dimensions use fixed SQL fragments.
+- Verified that headcount is partitioned into salaried and unsalaried employees, inactive employees are excluded by default, and a currency filter excludes employees with no current salary. PostgreSQL groups monetary values by currency before computing totals, minima, maxima, and the half-up average. The average uses exact cents and rounds once. The README now states these currency rules explicitly.
+- Confirmed that empty summaries return zero counts and an empty currency list, empty breakdowns return no groups, and global HR guards cover all three routes. Reused the 114 passing backend tests, 46 passing PostgreSQL tests, and successful lint, typecheck, and build. The review required documentation changes only. The staged diff check passed, and T06 was marked complete.

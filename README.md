@@ -119,6 +119,24 @@ For directory filtering, use `GET /employees?salaryCurrency=USD&minSalary=90000.
 
 T05 verification passed 101 backend unit and HTTP tests, 38 isolated PostgreSQL integration tests, and backend lint, typecheck, and build. The PostgreSQL suite passed in both `Pacific/Kiritimati` and `Pacific/Honolulu`, including a salary revision becoming current at UTC midnight.
 
+## Compensation analytics
+
+Use an `HR_MANAGER` bearer token for all three reports.
+
+| Method and path | Response |
+| --- | --- |
+| `GET /analytics/summary` | Returns `asOf`, `employeeCount`, `salariedCount`, `unsalariedCount`, and `byCurrency`. |
+| `GET /analytics/by-department` | Returns `{ asOf, items }`. Each item includes the department's `id` and `name`, the three counts, and `byCurrency`. |
+| `GET /analytics/by-country` | Returns the same breakdown for countries. |
+
+`asOf` is today's UTC date. The report selects one salary per employee using the latest effective date on or before `asOf`. Employees with no such record count as unsalaried. Every monetary aggregate is calculated within a single currency. The `byCurrency` array is ordered by currency code. Each entry has `currencyCode`, `salariedCount`, and annual `total`, `average`, `min`, and `max`, returned as decimal strings with two fractional digits. The average divides the exact currency total by that currency's salaried count and rounds once to the nearest cent, with half cents rounded up.
+
+The reports accept optional `departmentId` and `countryId` filters using positive integer IDs. Inactive employees are excluded by default. Pass `includeInactive=true` to include them. The optional `currencyCode` accepts INR, USD, GBP, EUR, SGD, or AUD and limits all counts and amounts to employees whose current salary has that currency. Currency-filtered counts exclude employees with no current salary, so `unsalariedCount` is zero. For example, `GET /analytics/by-country?departmentId=2&currencyCode=USD` returns the matching USD populations by country.
+
+Empty summaries have zero counts and an empty `byCurrency` array. Breakdowns list departments or countries with matching employees, ordered by name and then ID. A group with only unsalaried employees has an empty `byCurrency` array, and a breakdown with no matching groups returns empty `items`.
+
+T06 verification passed 114 backend unit and HTTP tests and 46 isolated PostgreSQL integration tests, including six analytics database tests. Analytics coverage includes the UTC midnight rollover, currency changes, exact totals, and averages at and just below a half-cent boundary. Backend lint, typecheck, and build also passed.
+
 ## Verify the project
 
 ```sh

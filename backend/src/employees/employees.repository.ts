@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { PrismaService } from '../database/prisma.service'
 import { Prisma } from '../generated/prisma/client'
 import { EmployeeStatus } from '../generated/prisma/enums'
+import { currentSalaryQuery } from '../salary/current-salary.query'
 import { SalaryCurrency } from '../salary/salary-values'
 import { EmployeeDirectoryDto } from './dto/employee-directory.dto'
 import { CreateEmployeeDto, UpdateEmployeeDto } from './dto/employee-profile.dto'
@@ -57,13 +58,7 @@ export class EmployeesRepository {
 
     const from = salary ? Prisma.sql`
       FROM "Employee" e
-      JOIN LATERAL (
-        SELECT "amount", "currencyCode"
-        FROM "SalaryRecord"
-        WHERE "employeeId" = e."id" AND "effectiveFrom" <= ${salary.asOf}::date
-        ORDER BY "effectiveFrom" DESC
-        LIMIT 1
-      ) current_salary ON true
+      JOIN LATERAL (${currentSalaryQuery(Prisma.sql`e."id"`, salary.asOf)}) current_salary ON true
     ` : Prisma.sql`FROM "Employee" e`
 
     if (salary) {
