@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer'
 import { IsEmail, IsString, Length, MaxLength } from 'class-validator'
-import { normalizeEmail } from './email'
+import { normalizeEmail } from '../common/normalize-email'
 import { MAX_PASSWORD_LENGTH } from './password'
 
 export class LoginDto {

@@ -97,3 +97,32 @@
 - The built API returned identical errors for a wrong password and an unknown email, redacted malformed JSON, and blocked the sixth login attempt with HTTP 429 even when it supplied an `X-Forwarded-For` header. Health remained public.
 - Replaced fixed test credentials with generated values. The proposed commit scan found no credential material and confirmed that local environment files are ignored and the template's secret fields are empty. Captured default API, provisioning, migration and PostgreSQL logs contained none of the test passwords, encoded hashes, JWT signing keys, or issued access tokens. The disposable database resources were removed. [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
 - Marked T03 complete after verifying the acceptance criteria. Known limitations are the per-process, per-IP login limiter and the lack of immediate individual token revocation. Tokens remain valid until expiry while their signing key remains active.
+
+## T04 — Employee directory and master data (2026-12-30)
+
+**Prompt**
+
+> Implement only T04 from TASKS.md, following AGENTS.md and ARCHITECTURE.md. Build employee, department and country modules using the Controller-Service-Repository pattern. Reuse a shared Prisma provider. Implement department/country lookup and employee creation, retrieval, update and status management. Support server-side search, filtering, pagination and whitelisted sorting with deterministic ordering. Validate DTOs, unique employee codes and emails, foreign keys and status transitions. Handle errors consistently. Preserve salary history on deactivation and enforce existing HR authorization. Use TDD and verify unit, HTTP and database integration tests. Update README.md and AI_WORKFLOW.md with actual results. Leave salary-specific functionality for T05. Do not implement seeding, frontend or subsequent tasks. Stop for review without committing.
+
+**Decisions**
+
+- The user confirmed that the status endpoint should support both deactivation and reactivation. The API accepts the two existing employment statuses in a separate status-only request. It allows repeating the current status and preserves the employee and all salary rows.
+- Employee, department, country, and auth modules use the existing Prisma service through a shared database module. The existing global HR guards cover all new routes. The master-data endpoints read the existing tables in name order.
+- Directory text search matches each word against code, names, or email using case-insensitive literal matching. The query combines optional department, country and status filters, applies a whitelisted sort with an ascending UUID tie-breaker, and reads the page and total in a single repeatable-read transaction. [Prisma filtering and sorting](https://www.prisma.io/docs/orm/v7/prisma-client/queries/filtering-and-sorting)
+- API writes trim text and normalize email to lowercase. Profile writes exclude status. PostgreSQL enforces uniqueness and foreign keys even for concurrent writes, and the service translates expected database errors to HTTP 400, 404, or 409. The lookup tables are empty on a fresh migration until master data is provided.
+
+**Verification and review**
+
+- Before route registration, all 31 initial directory HTTP tests and the 5 new PostgreSQL tests failed on missing routes. The existing 28 PostgreSQL tests still passed. All 8 service tests also failed before the service methods were implemented.
+- Final `npm test` passed 66 tests, including 8 employee service and 34 directory HTTP tests. HTTP coverage includes denied access for missing tokens and the wrong role, valid master-data reads, and rejected malformed DTOs and query parameters.
+- Final `npm run test:db` passed 34 tests using the isolated PostgreSQL runner, including 6 directory integration tests. It verified persisted creation and updates, combined filtering, stable pagination, literal wildcard matching, duplicate and foreign-key errors, concurrent creation conflicts, and salary history preservation through deactivation and reactivation. The disposable database resources were removed.
+- Backend lint, typecheck, and build passed. The implementation was left unchecked and uncommitted for review.
+
+**Review and closeout (2026-12-30)**
+
+> Review T04 against TASKS.md and ARCHITECTURE.md. Verify shared Prisma provider usage, server-side pagination, bounded page sizes, safe sorting, duplicate handling, foreign key validation, HR authorization and salary history preservation. Review existing test evidence. Rerun affected checks if changes are made. Avoid unnecessary clean installs and duplicate full-suite executions. If all acceptance criteria are satisfied, mark T04 complete, update AI_WORKFLOW.md, commit and push to main with the message "feat: implement employee management and master data". Do not start T05.
+
+- A focused Nest application-context check verified that the auth, employee, department, and country repositories receive the same `PrismaService` instance.
+- Confirmed that the repository sends search, filters, ordering, offset, and limit to PostgreSQL. The HTTP DTO caps page size at 100 and whitelists the sort field and direction. An ascending UUID breaks ties, and rows and count share a repeatable-read snapshot.
+- Reviewed the tests for duplicate codes and normalized emails, concurrent creates, missing department and country references, and HTTP 401/403 on every new route. The salary-history test verifies that deactivation and reactivation leave the stored revision unchanged. The existing migration enforces the same uniqueness and foreign-key constraints.
+- Reviewed the existing passing results for all 66 backend tests and 34 isolated PostgreSQL tests, plus lint, typecheck, and build. Acceptance review required documentation changes only. The existing results were reused, and T04 was marked complete.

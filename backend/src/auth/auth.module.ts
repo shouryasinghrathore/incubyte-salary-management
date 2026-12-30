@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD } from '@nestjs/core'
 import { JwtModule } from '@nestjs/jwt'
 import { ThrottlerModule } from '@nestjs/throttler'
-import { PrismaService } from '../database/prisma.service'
+import { DatabaseModule } from '../database/database.module'
 import { AuthUsersRepository } from './auth-users.repository'
 import { jwtOptions } from './auth.config'
 import { AuthController } from './auth.controller'
@@ -13,12 +13,12 @@ import { LoginBadRequestFilter } from './login-bad-request.filter'
 
 @Module({
   imports: [
+    DatabaseModule,
     JwtModule.registerAsync({ useFactory: jwtOptions }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 5 }]),
   ],
   controllers: [AuthController],
   providers: [
-    PrismaService,
     AuthUsersRepository,
     AuthService,
     { provide: APP_GUARD, useClass: AuthenticationGuard },

@@ -73,6 +73,28 @@ The login limit is five attempts per minute per client IP in one API process. De
 
 T03 verification on 2026-12-30 passed 24 backend tests and 28 PostgreSQL schema integration tests. A separate run used a fresh PostgreSQL instance to provision a synthetic HR manager and log in through the built API. It verified the stored Argon2id parameters, duplicate-email rejection, and identical responses for a wrong password and an unknown email. Backend clean install, lint, typecheck, and build also passed.
 
+## Employee directory and master data
+
+Use an `HR_MANAGER` bearer token for each of these endpoints.
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /departments` | Lists department IDs and names in name order. |
+| `GET /countries` | Lists country IDs, names, and ISO codes in name order. |
+| `GET /employees` | Returns `{ items, total, page, pageSize }` for the filtered directory. |
+| `POST /employees` | Creates an active employee from `employeeCode`, `firstName`, `lastName`, `email`, `departmentId`, and `countryId`. The two IDs must reference existing master data. |
+| `GET /employees/:id` | Returns one employee and their department and country. |
+| `PATCH /employees/:id` | Updates one or more profile fields from the create request. Emails are trimmed and lowercased. |
+| `PATCH /employees/:id/status` | Accepts `{ "status": "INACTIVE" }` to deactivate or `{ "status": "ACTIVE" }` to reactivate. Repeating a status is allowed. Salary history is preserved. |
+
+For example, `GET /employees?search=mira%20kelly&status=ACTIVE&departmentId=2&page=1&pageSize=25&sortBy=lastName&sortOrder=asc` returns matching active employees in department 2. Search matches each word case-insensitively against employee code, first name, last name, or email. Filters for `departmentId`, `countryId`, and `status` can be combined. Both statuses are included by default.
+
+Page numbers start at 1. The default page size is 25 and the maximum is 100. Sort fields are `employeeCode`, `firstName`, `lastName`, `email`, `status`, and `createdAt`. The default is `employeeCode` ascending. An ascending UUID breaks ties for every sort. Counts and rows use the same PostgreSQL snapshot within each response.
+
+Invalid inputs and missing department or country references return HTTP 400. A valid employee UUID with no matching record returns 404, and duplicate employee codes or emails return 409. The lookup endpoints read existing master data, so a fresh database returns empty lists.
+
+T04 verification on 2026-12-30 passed 8 employee service tests, 34 directory HTTP tests, and 6 directory tests against isolated PostgreSQL. The database tests covered combination filters, stable pagination, concurrent duplicates, invalid references, and unchanged salary records after both status transitions. The full backend runs passed 66 unit and HTTP tests and 34 PostgreSQL integration tests. Backend lint, typecheck, and build also passed.
+
 ## Verify the project
 
 ```sh
