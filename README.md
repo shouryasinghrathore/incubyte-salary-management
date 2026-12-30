@@ -137,6 +137,44 @@ Empty summaries have zero counts and an empty `byCurrency` array. Breakdowns lis
 
 T06 verification passed 114 backend unit and HTTP tests and 46 isolated PostgreSQL integration tests, including six analytics database tests. Analytics coverage includes the UTC midnight rollover, currency changes, exact totals, and averages at and just below a half-cent boundary. Backend lint, typecheck, and build also passed.
 
+## CSV import and export
+
+Use an `HR_MANAGER` bearer token for all CSV routes. Upload the file as the raw request body with `Content-Type: text/csv; charset=utf-8`. The upload limit is 10 MB (10,000,000 bytes) and 10,000 data records, excluding the header. UTF-8 files may include a byte order mark.
+
+### Import template
+
+Use this exact header and column order.
+
+```csv
+employeeCode,firstName,lastName,email,department,countryCode,amount,currencyCode,effectiveFrom
+EMP-100,Ada,Lovelace,ada@example.test,Engineering,US,95000.50,USD,2026-01-01
+```
+
+Each row creates one active employee and one initial salary record. All nine fields are required. Quoted fields can contain commas and escaped double quotes. Employee names and codes are trimmed, and email is trimmed and lowercased. The trimmed department name must match existing master data exactly. `countryCode` must match an existing uppercase two-letter country code. Amount, currency, and effective date follow the salary API rules.
+
+| Method and path | Behavior |
+| --- | --- |
+| `POST /csv/import/preview` | Returns HTTP 200 with `{ rowCount, validRowCount, errors }`. It validates the file and reads existing data without writing. |
+| `POST /csv/import/commit` | Accepts the CSV again, revalidates it inside the commit workflow, and returns HTTP 201 with `{ importedCount }` on success. It writes all employees and their salary records in one transaction and records the authenticated HR user's ID in `createdBy`. |
+
+Row errors have `row`, `field`, and `message`. Row numbers count CSV records, with the header at row 1. Repeated employee codes or normalized emails within the file invalidate every affected row. Existing employee codes and emails also produce errors. Imports only create records, so existing employee profiles and salary history are preserved.
+
+An invalid file structure or a commit with validation errors returns HTTP 400. Oversized uploads or files with too many data records return HTTP 413. Unsupported media types or compressed uploads return HTTP 415. A database conflict that cannot be attributed to a row returns HTTP 409 with instructions to preview and retry.
+
+### Filtered export
+
+`GET /csv/export` downloads `compensation.csv` in the template column order. Optional filters are `departmentId`, `countryId`, `status` (`ACTIVE` or `INACTIVE`), and `currencyCode`. Both statuses are included by default. For example, `GET /csv/export?departmentId=2&status=ACTIVE&currencyCode=USD` returns active employees in department 2 whose current salary is in USD.
+
+The export selects one salary per employee as of today's UTC date before applying the currency filter. Employees with no current salary have blank salary fields in exports without a currency filter. Amounts have exactly two fractional digits. The file is ordered by employee code and contains only the header when there are no matches. Data fields are quoted, embedded quotes are doubled, and cells with formula-like prefixes are prefixed with an apostrophe for spreadsheet safety.
+
+### Known limitations
+
+Preview reflects the data available at validation time. A concurrent import or master-data change can cause commit to reject a previously valid file. Uploads are buffered within the byte limit, and export buffers all matching rows in memory. Export contains the current salary only.
+
+The protective apostrophe is part of the exported value and changes affected text cells. Spreadsheet software can remove protective escaping when saving and reopening a CSV. [OWASP CSV Injection](https://community.owasp.org/attacks/CSV_Injection)
+
+T07 verification passed 124 backend unit and HTTP tests and 54 isolated PostgreSQL integration tests, including eight CSV database tests. The CSV tests imported the full 10,000-record limit and verified preview, rollback, concurrent duplicate handling, quoted fields, and filtered export. Backend lint, typecheck, and build passed.
+
 ## Verify the project
 
 ```sh

@@ -25,8 +25,8 @@ export async function startDirectoryTestApp(databaseUrl: string, prisma?: object
     secret: Buffer.from(key, 'hex'),
     signOptions: { algorithm: 'HS256', issuer: 'salary-management', audience: 'salary-management-api', expiresIn: 600 },
   })
-  const sign = (role: string) => jwt.sign({
-    sub: testHrUserId, role, tokenUse: 'access',
+  const sign = (role: string, userId = testHrUserId) => jwt.sign({
+    sub: userId, role, tokenUse: 'access',
   })
   const hrToken = sign('HR_MANAGER')
   const baseUrl = await app.getUrl()
@@ -34,6 +34,7 @@ export async function startDirectoryTestApp(databaseUrl: string, prisma?: object
   return {
     app,
     hrToken,
+    sign,
     otherToken: sign('EMPLOYEE'),
     request(path: string, { token = hrToken, method = 'GET', body }: {
       token?: string

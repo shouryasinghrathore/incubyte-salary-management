@@ -30,7 +30,7 @@ function Omissible() {
   return ValidateIf((_object, value: unknown) => value !== undefined)
 }
 
-export class CreateEmployeeDto {
+export class EmployeeIdentityDto {
   @EmployeeText(64)
   employeeCode!: string
 
@@ -42,7 +42,9 @@ export class CreateEmployeeDto {
 
   @EmployeeEmail()
   email!: string
+}
 
+export class CreateEmployeeDto extends EmployeeIdentityDto {
   @MasterDataId()
   departmentId!: number
 

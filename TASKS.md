@@ -27,7 +27,7 @@ Complete in order unless dependencies permit otherwise. Before each task, review
 - [x] T04 — Employee directory and master data
 - [x] T05 — Salary management
 - [x] T06 — Compensation analytics
-- [ ] T07 — CSV import/export
+- [x] T07 — CSV import/export
 - [ ] T08 — Reproducible seeding
 - [ ] T09 — Frontend foundation
 - [ ] T10 — Employee and salary UI
