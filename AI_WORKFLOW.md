@@ -264,3 +264,30 @@
 - Confirmed the route guard preserves the requested internal URL through login. The typed client validates the login response and sends bearer tokens on protected requests. Tokens stay in memory. Logout, expiry, and HTTP 401 for the active session abort protected requests and clear the query and mutation caches. A login HTTP 401 stays on the form with an accessible error.
 - Confirmed that `VITE_API_BASE_URL` configures the build and that the default `/api` prefix is stripped by the Vite proxy before requests reach NestJS. Deployment instructions cover the API proxy and frontend route fallback.
 - Reused the eight passing frontend tests, passing lint, typecheck and production build, and Chrome smoke against NestJS and PostgreSQL. The review required documentation changes only. Marked T09 complete.
+
+## T10 — Employee and salary UI (2026-12-31)
+
+**Prompt**
+
+> Implement only T10 from TASKS.md, following AGENTS.md and the existing Modern SaaS theme. Build the real employee directory with server-side pagination, debounced search, sorting and the department, country, status, currency and salary filters. Add employee creation, editing, deactivation and reactivation. Add current salary, paginated history and exact decimal salary revisions with effective dates and current, historical and future states. Reuse shared UI components and TanStack Query. Test interactions, real API integration and responsiveness, run lint, typecheck and build, and document actual results. Stop for review without committing.
+
+**Decisions**
+
+- Directory search waits 300 ms before querying. Filters are applied together and sorting and pagination use the existing directory API. Lookups are shared by the directory and profile forms. The list and salary tables scroll in labeled, keyboard-focusable regions on narrow screens.
+- Profile mutations update the saved profile in the cache and invalidate the directory. Salary writes invalidate salary and directory queries since a new record can affect both. Both status transitions require confirmation. The status control preserves read access to compensation history for inactive employees.
+- Amounts travel as decimal strings and filter bounds are compared as integer cents. Revision dates travel as calendar-date strings. The backend supplies the current revision and the profile refreshes its current-salary query at UTC midnight.
+
+**Verification and review**
+
+- The first two interaction tests failed against the T09 placeholders. The completed frontend passed 12 tests across two files, including four new interaction tests for server search, sorting and pagination, combined salary filter validation, profile creation and editing, status confirmation, and exact salary revision submission and labels.
+- Frontend lint, typecheck, production build, and `git diff --check` passed. During implementation lint flagged a synchronous pagination state update in an effect and typecheck flagged unsupported test matcher options. Both issues were corrected.
+- Chrome desktop and 375 px mobile smoke passed through the Vite proxy against NestJS and a clean PostgreSQL 17 instance with the 10,000-employee synthetic dataset. Verified API-backed list pagination, sort, search and filter results, profile creation and editing, both status changes, a leap-day revision of `9999999999999.99`, separate current and future revisions, history pagination with 11 records, and no viewport overflow on mobile.
+- Stopped the temporary servers and removed the test database. T10 remains unchecked and uncommitted for human review.
+
+**Review and closeout (2026-12-31)**
+
+> Review T10 against its acceptance criteria. Verify server-side filtering and pagination, employee operations, salary history classification, exact monetary precision, UTC dates, query cache invalidation, responsive layout and error states. Reuse existing passing test evidence. Run targeted checks only if changes are necessary. If all criteria pass, mark T10 complete, update AI_WORKFLOW.md, commit and push to main with the message "feat: build employee and salary management interfaces". Do not start T11.
+
+- Confirmed directory requests send search, sorting, page, page size and applied filters to NestJS. The server applies current-salary filters before returning its page and count. Profile writes update the profile cache and invalidate the directory. Salary writes invalidate the current salary, history and directory queries.
+- Confirmed that salary amounts are sent and displayed as decimal strings and that range comparisons use integer cents. Effective dates are validated as UTC calendar dates. History uses the UTC day to identify future revisions and the current-salary endpoint to distinguish current and historical records.
+- Reviewed validation, empty states, alerts and retry controls, keyboard-accessible table scrolling, and confirmation for both employee status transitions. Reused 12 passing frontend tests, passing lint, typecheck and build, and desktop and 375 px Chrome smoke against NestJS and PostgreSQL. The review required documentation changes only. Marked T10 complete.

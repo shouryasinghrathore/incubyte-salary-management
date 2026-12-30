@@ -54,7 +54,7 @@ The endpoint returns `{"status":"ok"}` when the API is running. The liveness che
 
 ## Frontend workspace
 
-Open the Vite URL and sign in with an HR account provisioned as described below. The overview links to placeholder pages for employees, analytics, and CSV workflows. Protected URLs return to the requested page after sign-in.
+Open the Vite URL and sign in with an HR account provisioned as described below. The overview links to the employee directory and placeholder pages for analytics and CSV workflows. Protected URLs return to the requested page after sign-in.
 
 The browser holds the access token in memory. Reloading the page requires signing in again. Signing out, reaching the token deadline, or receiving HTTP 401 on a protected request ends the browser session and clears its TanStack Query cache.
 
@@ -70,6 +70,14 @@ npm --prefix frontend run build
 ```
 
 T09 verification passed all eight focused frontend tests, lint, typecheck, and the production build. A Chrome smoke test at desktop and mobile sizes used the production preview with the existing NestJS API and a temporary PostgreSQL 17 database. It verified invalid and valid HR sign-in, deep-link return, session loss on reload, mobile drawer navigation, and sign-out.
+
+### Employee directory and profiles
+
+Open **Employees** to search, sort, and page through the directory. **Apply filters** combines department, country, status, and current salary filters. Choose a currency before entering either inclusive salary bound. The backend applies these filters before pagination.
+
+Use **Add employee** to create a profile. Departments and countries come from the API and must exist before creating employees. Open a profile to edit it or confirm deactivation or reactivation. Active employees can receive salary revisions. Enter the annual amount as a decimal with up to two fractional digits. The effective date is a UTC calendar date. The profile shows the current annual salary and paginated history, including historical and future revisions.
+
+T10 verification passed all 12 frontend tests, including four employee workflow tests, plus lint, typecheck, and the production build. Desktop and mobile Chrome smoke tests used the Vite proxy, NestJS, and a temporary PostgreSQL 17 database with the synthetic seed. They exercised directory pagination, sorting, search and filters, employee creation and editing, both status transitions, and exact salary revisions and history pagination.
 
 ## HR authentication
 

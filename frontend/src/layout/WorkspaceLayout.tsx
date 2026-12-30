@@ -31,7 +31,7 @@ function Sidebar({ onSelect }: { onSelect?: () => void }) {
         <List disablePadding sx={{ mt: 1 }}>
           {navigation.map(({ path, label, icon: Icon }) => (
             <ListItem key={path} disablePadding sx={{ mb: 0.5 }}>
-              <ListItemButton component={NavLink} to={path} end onClick={onSelect} sx={{
+              <ListItemButton component={NavLink} to={path} end={path !== '/employees'} onClick={onSelect} sx={{
                 gap: 1.25, minHeight: 44, px: 1.4, borderRadius: 1, color: 'text.secondary',
                 '&.active': {
                   bgcolor: 'primary.light', color: 'primary.dark',
@@ -56,7 +56,7 @@ export function WorkspaceLayout() {
   const desktop = useMediaQuery(useTheme().breakpoints.up('md'))
   const [drawerOpen, setDrawerOpen] = useState(false)
   const main = useRef<HTMLElement>(null)
-  const page = navigation.find(({ path }) => matchPath(path, location.pathname))?.label ?? 'Page unavailable'
+  const page = navigation.find(({ path }) => matchPath({ path, end: path !== '/employees' }, location.pathname))?.label ?? 'Page unavailable'
 
   useEffect(() => {
     document.title = `${page} | Salary Management`

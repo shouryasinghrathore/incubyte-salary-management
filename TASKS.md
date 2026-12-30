@@ -30,7 +30,7 @@ Complete in order unless dependencies permit otherwise. Before each task, review
 - [x] T07 — CSV import/export
 - [x] T08 — Reproducible seeding
 - [x] T09 — Frontend foundation
-- [ ] T10 — Employee and salary UI
+- [x] T10 — Employee and salary UI
 - [ ] T11 — Analytics and CSV UI
 - [ ] T12 — Verification and hardening
 - [ ] T13 — Deployment and submission

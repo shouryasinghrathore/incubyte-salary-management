@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
+import { Detail } from './employees/Detail'
+import { Directory } from './employees/Directory'
 import { WorkspaceLayout } from './layout/WorkspaceLayout'
 import { NotFoundPage, OverviewPage, WorkflowPage } from './layout/WorkspacePages'
 import { workflows } from './layout/workspace'
@@ -28,7 +30,9 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
             <Route element={<RequireSession />}>
               <Route element={<WorkspaceLayout />}>
                 <Route index element={<OverviewPage />} />
-                {workflows.map((workflow) => (
+                <Route path="/employees" element={<Directory />} />
+                <Route path="/employees/:id" element={<Detail />} />
+                {workflows.filter(({ path }) => path !== '/employees').map((workflow) => (
                   <Route key={workflow.path} path={workflow.path} element={<WorkflowPage workflow={workflow} />} />
                 ))}
                 <Route path="*" element={<NotFoundPage />} />
