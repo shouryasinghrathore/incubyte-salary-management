@@ -2,6 +2,7 @@ import ArrowForward from '@mui/icons-material/ArrowForward'
 import ArrowBack from '@mui/icons-material/ArrowBack'
 import { Box, Button, CardActionArea, Paper, Stack, Typography } from '@mui/material'
 import { Link } from 'react-router-dom'
+import { SummaryPanel } from '../reports/SummaryPanel'
 import { workflows } from './workspace'
 
 export function OverviewPage() {
@@ -16,6 +17,8 @@ export function OverviewPage() {
           Your HR hub for employee records, compensation reporting, and file workflows.
         </Typography>
       </Paper>
+
+      <SummaryPanel />
 
       <section aria-labelledby="workflow-title">
         <Typography id="workflow-title" variant="h2" component="h2" sx={{ mb: 2 }}>
@@ -41,27 +44,6 @@ export function OverviewPage() {
           ))}
         </Box>
       </section>
-    </Stack>
-  )
-}
-
-export function WorkflowPage({ workflow }: { workflow: typeof workflows[number] }) {
-  const { label, icon: Icon, description } = workflow
-  return (
-    <Stack spacing={3}>
-      <Typography component="h1" variant="h1">{label}</Typography>
-      <Paper variant="outlined" sx={{ borderRadius: '16px', px: 3, py: { xs: 5, sm: 8 }, textAlign: 'center' }}>
-        <Stack alignItems="center" spacing={1.5}>
-          <Box sx={{ bgcolor: 'primary.light', color: 'primary.main', p: 1.5, borderRadius: '14px', display: 'flex' }}>
-            <Icon aria-hidden="true" />
-          </Box>
-          <Typography component="h2" variant="h2">Workflow coming soon</Typography>
-          <Typography color="text.secondary" sx={{ maxWidth: 420 }}>{description}</Typography>
-          <Button component={Link} to="/" startIcon={<ArrowBack />} sx={{ mt: 1 }}>
-            Back to overview
-          </Button>
-        </Stack>
-      </Paper>
     </Stack>
   )
 }

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { SelectField } from './components'
+import { SelectField } from '../components/WorkspaceUi'
 import { cents, currencies, employeeKeys, errorMessage, json, utcDate, validDate } from './data'
 import type { Salary, SalaryInput } from './data'
 

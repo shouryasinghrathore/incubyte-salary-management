@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ApiError, apiRequest, login } from '../api/client'
-import type { LoginCredentials } from '../api/client'
+import type { LoginCredentials, ResponseDecoder } from '../api/client'
 
 interface Session {
   email: string
@@ -19,7 +19,7 @@ interface AuthContextValue {
   sessionEnded: boolean
   signIn: (credentials: LoginCredentials) => Promise<void>
   signOut: () => void
-  request: <T>(path: `/${string}`, init?: RequestInit) => Promise<T>
+  request: <T>(path: `/${string}`, init?: RequestInit, decode?: ResponseDecoder<T>) => Promise<T>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -87,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function request<T>(path: `/${string}`, init: RequestInit = {}) {
+  async function request<T>(path: `/${string}`, init: RequestInit = {}, decode?: ResponseDecoder<T>) {
     const current = active.current
     if (!current) throw new ApiError(401)
     if (Date.now() >= current.expiresAt) {
@@ -101,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const signal = init.signal ? AbortSignal.any([init.signal, sessionSignal]) : sessionSignal
 
     try {
-      const result = await apiRequest<T>(path, { ...init, headers, signal })
+      const result = await apiRequest<T>(path, { ...init, headers, signal }, decode)
       signal.throwIfAborted()
       if (Date.now() >= current.expiresAt) throw new ApiError(401)
       return result

@@ -291,3 +291,29 @@
 - Confirmed directory requests send search, sorting, page, page size and applied filters to NestJS. The server applies current-salary filters before returning its page and count. Profile writes update the profile cache and invalidate the directory. Salary writes invalidate the current salary, history and directory queries.
 - Confirmed that salary amounts are sent and displayed as decimal strings and that range comparisons use integer cents. Effective dates are validated as UTC calendar dates. History uses the UTC day to identify future revisions and the current-salary endpoint to distinguish current and historical records.
 - Reviewed validation, empty states, alerts and retry controls, keyboard-accessible table scrolling, and confirmation for both employee status transitions. Reused 12 passing frontend tests, passing lint, typecheck and build, and desktop and 375 px Chrome smoke against NestJS and PostgreSQL. The review required documentation changes only. Marked T10 complete.
+
+## T11 — Analytics and CSV UI (2026-12-31)
+
+**Prompt**
+
+> Implement only T11 from TASKS.md, following AGENTS.md and the existing Modern SaaS theme. Build API-backed overview and compensation analytics, with department, country and currency filters, exact annual salary metrics and meaningful Recharts comparisons. Add CSV template download, file selection, read-only preview, row validation errors, explicit import confirmation, progress and filtered export. Reuse the API client, authentication, queries and shared components. Invalidate employee and analytics queries after import. Add focused interaction tests, verify desktop and mobile integration and frontend checks, and stop for review without committing.
+
+**Decisions**
+
+- The overview and analytics pages share the summary query. Department and country comparisons chart stacked salaried and unsalaried headcounts. Charts show the ten largest groups when more groups are present. The accompanying tables show every group and retain separate currency rows for annual total, average, minimum and maximum. Monetary display groups the integer digits without converting amounts to floating point. The chart bundle loads when the analytics route opens. [Recharts responsive containers](https://recharts.github.io/api/ResponsiveContainer/)
+- The CSV template contains the exact header. Preview posts the raw selected file and presents server errors by row and field. Only a wholly valid preview enables confirmation. Commit posts the same file for transactional revalidation and clears the preview after the request settles. A successful import invalidates directory and analytics queries.
+- Export uses the existing authenticated request path with a blob decoder and forwards the optional department, country, status and currency filters to the API. Shared controls handle loading, errors and horizontal table scrolling.
+
+**Verification and review**
+
+- The first three focused tests failed against the T10 placeholders. The final run passed all 15 frontend tests. The new tests cover mixed-currency exact display, all analytics filter requests, preview and commit row errors, the confirmation boundary, cache invalidation, and filtered CSV download.
+- Frontend lint, typecheck, production build, and `git diff --check` passed. The built preview passed desktop and 375 px Chrome smoke against NestJS and a temporary PostgreSQL 17 database seeded with 10,000 synthetic employees. Verified six separate currency rows, both charts, combined filters, template download, row errors, and that preview and cancel created no records. Confirming imported exactly one employee with salary `9999999999999.99` and effective date `2024-02-29`. The overview API count increased by one, and the filtered download preserved that amount and date. Mobile verified rendered charts, drawer navigation, invalid-header errors, and no viewport overflow.
+- Stopped the verification servers and removed the temporary database. T11 is uncommitted and remains open for review.
+
+**Review and closeout (2026-12-31)**
+
+> Review T11 against its acceptance criteria. Verify API-backed metrics, currency separation, departmental and country salary comparisons, accurate chart labels, CSV preview and confirmation, filtered export, cache invalidation and responsive behavior. Ensure the charts provide monetary comparisons within a single currency. Reuse existing evidence, run targeted checks for changes, mark T11 complete, then commit and push to main. Do not start T12.
+
+- The review found that the charts showed headcounts only. Updated both Recharts comparisons to show backend average annual salary in a single currency. The report filter fixes both chart currencies when selected. Otherwise each chart can select a currency available in its own data. Charts rank with exact cents and use numeric values for bar geometry. Tooltips and tables keep the backend precision, and headings and tooltips identify the currency.
+- Reviewed the API-backed metrics, preview and explicit confirmation, export filters, and post-import directory and analytics invalidation. Reused the prior 15-test evidence for existing behavior. All three targeted workflow tests, frontend lint, and the production build with typecheck passed after the chart changes.
+- Repeated the desktop and 375 px Chrome smoke against the built preview, NestJS, and a fresh synthetic PostgreSQL database. It verified the updated monetary charts and USD filtering along with CSV preview, commit, export, and responsive behavior. Marked T11 complete.

@@ -54,7 +54,7 @@ The endpoint returns `{"status":"ok"}` when the API is running. The liveness che
 
 ## Frontend workspace
 
-Open the Vite URL and sign in with an HR account provisioned as described below. The overview links to the employee directory and placeholder pages for analytics and CSV workflows. Protected URLs return to the requested page after sign-in.
+Open the Vite URL and sign in with an HR account provisioned as described below. The overview shows active workforce and compensation totals and links to the employee directory, analytics, and CSV workflows. After sign-in, protected deep links return to the requested page.
 
 The browser holds the access token in memory. Reloading the page requires signing in again. Signing out, reaching the token deadline, or receiving HTTP 401 on a protected request ends the browser session and clears its TanStack Query cache.
 
@@ -78,6 +78,16 @@ Open **Employees** to search, sort, and page through the directory. **Apply filt
 Use **Add employee** to create a profile. Departments and countries come from the API and must exist before creating employees. Open a profile to edit it or confirm deactivation or reactivation. Active employees can receive salary revisions. Enter the annual amount as a decimal with up to two fractional digits. The effective date is a UTC calendar date. The profile shows the current annual salary and paginated history, including historical and future revisions.
 
 T10 verification passed all 12 frontend tests, including four employee workflow tests, plus lint, typecheck, and the production build. Desktop and mobile Chrome smoke tests used the Vite proxy, NestJS, and a temporary PostgreSQL 17 database with the synthetic seed. They exercised directory pagination, sorting, search and filters, employee creation and editing, both status transitions, and exact salary revisions and history pagination.
+
+### Analytics and CSV workflows
+
+Use **Analytics** to filter active employees by department, country, and currency. The department and country charts compare average annual salaries in one currency at a time. Choose a chart currency when the report includes several currencies, or apply the report currency filter to both charts. Hover over a bar or navigate it with the keyboard to see the exact average. Expand the data tables to see headcounts and annual salary figures by currency. With a currency filter applied, the headcounts include only employees with a current salary in that currency.
+
+In **CSV workflows**, download the header template, fill it using the CSV format documented below, and select **Preview file**. Preview checks the file without saving it. Fix the reported row errors before using **Review import** and **Confirm import**. The API revalidates the entire file before saving it. After a successful import, the frontend refreshes the employee directory and analytics caches.
+
+Choose optional department, country, status, and currency filters under **Export compensation**, then select **Download export**. The download contains the matching employee rows and their current salaries.
+
+T11 verification passed all 15 frontend tests, lint, typecheck, and the production build. Desktop and 375 px mobile Chrome smoke tests passed against the built preview, NestJS, and a temporary PostgreSQL 17 database loaded with synthetic data.
 
 ## HR authentication
 

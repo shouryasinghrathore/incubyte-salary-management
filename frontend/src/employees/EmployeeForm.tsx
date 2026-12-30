@@ -5,7 +5,7 @@ import type { FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { employeeKeys, errorMessage, json, useLookups } from './data'
 import type { Employee, EmployeeInput } from './data'
-import { LoadError, Loading, SelectField } from './components'
+import { LoadError, Loading, SelectField } from '../components/WorkspaceUi'
 
 const fields = [
   ['employeeCode', 'Employee code', 64], ['firstName', 'First name', 100],

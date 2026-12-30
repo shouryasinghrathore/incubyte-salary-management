@@ -1,7 +1,7 @@
 const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api').replace(/\/+$/, '')
 
 export class ApiError extends Error {
-  constructor(readonly status: number) {
+  constructor(readonly status: number, readonly body?: unknown) {
     super(`API request failed with HTTP ${status}`)
   }
 }
@@ -17,9 +17,13 @@ interface LoginResponse {
   expiresIn: number
 }
 
-export async function apiRequest<T>(path: `/${string}`, init: RequestInit = {}): Promise<T> {
+export type ResponseDecoder<T> = (response: Response) => Promise<T>
+
+export async function apiRequest<T>(
+  path: `/${string}`, init: RequestInit = {}, decode?: ResponseDecoder<T>,
+): Promise<T> {
   const headers = new Headers(init.headers)
-  headers.set('Accept', 'application/json')
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json')
 
   const response = await fetch(`${baseUrl}${path}`, {
     ...init,
@@ -28,7 +32,13 @@ export async function apiRequest<T>(path: `/${string}`, init: RequestInit = {}):
     credentials: 'omit',
     redirect: 'error',
   })
-  if (!response.ok) throw new ApiError(response.status)
+  if (!response.ok) {
+    const body: unknown = response.headers.get('Content-Type')?.includes('application/json')
+      ? await response.json().catch(() => undefined)
+      : undefined
+    throw new ApiError(response.status, body)
+  }
+  if (decode) return decode(response)
 
   return response.status === 204 ? undefined as T : response.json() as Promise<T>
 }

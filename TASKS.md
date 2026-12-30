@@ -31,7 +31,7 @@ Complete in order unless dependencies permit otherwise. Before each task, review
 - [x] T08 — Reproducible seeding
 - [x] T09 — Frontend foundation
 - [x] T10 — Employee and salary UI
-- [ ] T11 — Analytics and CSV UI
+- [x] T11 — Analytics and CSV UI
 - [ ] T12 — Verification and hardening
 - [ ] T13 — Deployment and submission
 

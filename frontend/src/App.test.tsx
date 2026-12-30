@@ -28,7 +28,11 @@ afterEach(() => {
 
 it('guards a deep link, announces pending login, and returns to the requested page', async () => {
   let resolveLogin!: (response: Response) => void
-  const fetch = vi.fn(() => new Promise<Response>((resolve) => { resolveLogin = resolve }))
+  const fetch = vi.fn((path: string) => path.endsWith('/auth/login')
+    ? new Promise<Response>((resolve) => { resolveLogin = resolve })
+    : Promise.resolve(Response.json(path.includes('/analytics/summary')
+      ? { asOf: '2026-12-31', employeeCount: 0, salariedCount: 0, unsalariedCount: 0, byCurrency: [] }
+      : path.includes('/analytics') ? { asOf: '2026-12-31', items: [] } : [])))
   vi.stubGlobal('fetch', fetch)
   setup('/analytics')
 
@@ -45,7 +49,7 @@ it('guards a deep link, announces pending login, and returns to the requested pa
 
   resolveLogin(loginResponse())
   expect(await screen.findByRole('heading', { name: 'Analytics' })).toBeTruthy()
-  expect(screen.getByRole('heading', { name: 'Workflow coming soon' })).toBeTruthy()
+  expect(await screen.findByText('No active employees match these filters.')).toBeTruthy()
   expect(localStorage.length).toBe(0)
   expect(sessionStorage.length).toBe(0)
 })
@@ -81,7 +85,7 @@ it('rejects a malformed success response without opening the workspace', async (
 })
 
 it('groups navigation in the mobile drawer and removes cached HR data on logout', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(loginResponse()))
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => path.endsWith('/auth/login') ? loginResponse() : Response.json(path.includes('/analytics/summary') ? { asOf: '2026-12-31', employeeCount: 0, salariedCount: 0, unsalariedCount: 0, byCurrency: [] } : [])))
   const queryClient = setup()
   submitLogin()
   await screen.findByRole('heading', { name: 'Compensation workspace' })
@@ -103,7 +107,7 @@ it('groups navigation in the mobile drawer and removes cached HR data on logout'
 it('ends the session and clears the query cache at the access token deadline', async () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-31T00:00:00Z'))
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(loginResponse()))
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => path.endsWith('/auth/login') ? loginResponse() : Response.json(path.includes('/analytics/summary') ? { asOf: '2026-12-31', employeeCount: 0, salariedCount: 0, unsalariedCount: 0, byCurrency: [] } : [])))
   const queryClient = setup()
   submitLogin()
   await act(() => vi.advanceTimersByTimeAsync(0))

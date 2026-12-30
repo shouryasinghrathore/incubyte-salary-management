@@ -1,15 +1,18 @@
 import { CssBaseline, ThemeProvider } from '@mui/material'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
 import { Detail } from './employees/Detail'
 import { Directory } from './employees/Directory'
 import { WorkspaceLayout } from './layout/WorkspaceLayout'
-import { NotFoundPage, OverviewPage, WorkflowPage } from './layout/WorkspacePages'
-import { workflows } from './layout/workspace'
+import { NotFoundPage, OverviewPage } from './layout/WorkspacePages'
+import { Loading } from './components/WorkspaceUi'
+import { CsvPage } from './csv/CsvPage'
 import { theme } from './theme'
+
+const Analytics = lazy(() => import('./reports/Analytics'))
 
 function RequireSession() {
   const { session } = useAuth()
@@ -32,9 +35,8 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                 <Route index element={<OverviewPage />} />
                 <Route path="/employees" element={<Directory />} />
                 <Route path="/employees/:id" element={<Detail />} />
-                {workflows.filter(({ path }) => path !== '/employees').map((workflow) => (
-                  <Route key={workflow.path} path={workflow.path} element={<WorkflowPage workflow={workflow} />} />
-                ))}
+                <Route path="/analytics" element={<Suspense fallback={<Loading>Loading analytics…</Loading>}><Analytics /></Suspense>} />
+                <Route path="/csv" element={<CsvPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Route>
