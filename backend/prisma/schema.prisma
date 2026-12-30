@@ -1,0 +1,73 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  HR_MANAGER
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model User {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  email         String         @unique
+  passwordHash  String
+  role          UserRole
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @default(now()) @updatedAt
+  salaryRecords SalaryRecord[]
+}
+
+model Department {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  employees Employee[]
+}
+
+model Country {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  code      String     @unique @db.VarChar(2)
+  employees Employee[]
+}
+
+model Employee {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeCode  String         @unique
+  firstName     String
+  lastName      String
+  email         String         @unique
+  departmentId  Int
+  countryId     Int
+  status        EmployeeStatus @default(ACTIVE)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @default(now()) @updatedAt
+  department    Department     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  country       Country        @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  salaryRecords SalaryRecord[]
+}
+
+model SalaryRecord {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId    String   @db.Uuid
+  amount        Decimal  @db.Decimal(15, 2)
+  currencyCode  String   @db.VarChar(3)
+  effectiveFrom DateTime @db.Date
+  createdBy     String   @db.Uuid
+  createdAt     DateTime @default(now())
+  employee      Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  creator       User     @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@unique([employeeId, effectiveFrom])
+}
