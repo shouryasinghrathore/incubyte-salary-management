@@ -4,7 +4,7 @@
 Replace spreadsheet-based salary administration for ACME's 10,000 employees across multiple countries with a secure web application. The primary user is an HR manager who maintains compensation records and answers questions about how the organization pays its people.
 
 ## In scope
-- **Employee management:** Create, view and update employee records, including unique employee ID, name, department and country.
+- **Employee management:** Create, view, update and deactivate employee records, including unique employee ID, name, department, country and employment status.
 - **Salary management:** Assign and revise annual salaries in an explicit currency; display current salary and retain historical revisions with effective dates.
 - **Employee directory:** Search, filter, sort and paginate records by relevant employee and salary attributes.
 - **Compensation analytics:** Show employee counts and total, average, minimum and maximum current annual salaries, with breakdowns by department, country and currency.
@@ -12,7 +12,7 @@ Replace spreadsheet-based salary administration for ACME's 10,000 employees acro
 - **Access control:** Authenticate HR users and restrict employee and salary data to authorized users.
 
 ## Business rules
-- Employee IDs are unique; required fields must be validated.
+- Employee IDs are unique; required fields must be validated. Deactivation preserves employee and salary history; current workforce analytics exclude inactive employees by default.
 - Salary amounts must be positive and use a supported currency.
 - Salary revisions must preserve history, and current salary must be unambiguous.
 - Salary aggregations and comparisons must keep different currencies separate; no mixed-currency totals or averages.
