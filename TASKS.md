@@ -25,7 +25,7 @@ Complete in order unless dependencies permit otherwise. Before each task, review
 - [x] T02 — Data model and migrations
 - [x] T03 — HR authentication
 - [x] T04 — Employee directory and master data
-- [ ] T05 — Salary management
+- [x] T05 — Salary management
 - [ ] T06 — Compensation analytics
 - [ ] T07 — CSV import/export
 - [ ] T08 — Reproducible seeding

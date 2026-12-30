@@ -95,6 +95,30 @@ Invalid inputs and missing department or country references return HTTP 400. A v
 
 T04 verification on 2026-12-30 passed 8 employee service tests, 34 directory HTTP tests, and 6 directory tests against isolated PostgreSQL. The database tests covered combination filters, stable pagination, concurrent duplicates, invalid references, and unchanged salary records after both status transitions. The full backend runs passed 66 unit and HTTP tests and 34 PostgreSQL integration tests. Backend lint, typecheck, and build also passed.
 
+## Salary management
+
+Use an `HR_MANAGER` bearer token and the employee UUID for these routes.
+
+| Method and path | Behavior |
+| --- | --- |
+| `POST /employees/:id/salary` | Appends a salary assignment or revision and returns HTTP 201. The API records the authenticated HR user's ID in `createdBy`. |
+| `GET /employees/:id/salary` | Returns `{ items, total, page, pageSize }` in effective-date order, newest first. History includes future records. Pagination starts at page 1 and defaults to 25 records, with a maximum of 100. An employee with no records has an empty history. |
+| `GET /employees/:id/salary/current` | Returns the record with the latest effective date on or before today's UTC date. A future revision takes effect at midnight UTC on its effective date. |
+
+Send an annual amount, currency, and effective date.
+
+```json
+{ "amount": "95000.50", "currencyCode": "USD", "effectiveFrom": "2026-01-01" }
+```
+
+Supported currencies are INR, USD, GBP, EUR, SGD, and AUD. Amounts are positive decimal strings with up to two fractional digits and a maximum of `9999999999999.99`. Responses return amounts as strings with exactly two fractional digits. Effective dates are calendar dates in `YYYY-MM-DD` format. Active employees can receive historical and future revisions. Each successful write adds a new record and preserves earlier records.
+
+Invalid input returns HTTP 400. A missing employee returns 404. The current-salary endpoint also returns 404 with a distinct message when the employee has no effective salary. A duplicate effective date for the employee or an attempt to add a record for an inactive employee returns 409. HR can read salary history and current salary for inactive employees.
+
+For directory filtering, use `GET /employees?salaryCurrency=USD&minSalary=90000.00&maxSalary=110000.00`. Currency alone is supported. Either amount bound is optional and inclusive, and both require `salaryCurrency`. Filters apply to each employee's current salary, excluding employees who have no effective salary. Salary filters combine with the existing directory filters and sorting.
+
+T05 verification passed 101 backend unit and HTTP tests, 38 isolated PostgreSQL integration tests, and backend lint, typecheck, and build. The PostgreSQL suite passed in both `Pacific/Kiritimati` and `Pacific/Honolulu`, including a salary revision becoming current at UTC midnight.
+
 ## Verify the project
 
 ```sh

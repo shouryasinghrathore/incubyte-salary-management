@@ -4,6 +4,8 @@ import { randomBytes } from 'node:crypto'
 import { AppModule } from '../src/app.module'
 import { PrismaService } from '../src/database/prisma.service'
 
+export const testHrUserId = '1688325a-2a85-4c8b-bf6d-6699b1d2aa01'
+
 export async function startDirectoryTestApp(databaseUrl: string, prisma?: object) {
   const key = randomBytes(32).toString('hex')
   jest.replaceProperty(process, 'env', {
@@ -24,7 +26,7 @@ export async function startDirectoryTestApp(databaseUrl: string, prisma?: object
     signOptions: { algorithm: 'HS256', issuer: 'salary-management', audience: 'salary-management-api', expiresIn: 600 },
   })
   const sign = (role: string) => jwt.sign({
-    sub: '1688325a-2a85-4c8b-bf6d-6699b1d2aa01', role, tokenUse: 'access',
+    sub: testHrUserId, role, tokenUse: 'access',
   })
   const hrToken = sign('HR_MANAGER')
   const baseUrl = await app.getUrl()

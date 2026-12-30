@@ -1,18 +1,13 @@
 import { Transform } from 'class-transformer'
 import { IsEnum, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
+import { PaginationDto, parseQueryInteger } from '../../common/pagination.dto'
 import { EmployeeStatus } from '../../generated/prisma/enums'
+import { SALARY_CURRENCIES, type SalaryCurrency } from '../../salary/salary-values'
 import { MAX_MASTER_DATA_ID, trimString } from './employee-profile.dto'
 
 const SORT_FIELDS = ['employeeCode', 'firstName', 'lastName', 'email', 'status', 'createdAt'] as const
 const SORT_DIRECTIONS = ['asc', 'desc'] as const
-const MAX_PAGE_SIZE = 100
-const MAX_PAGE = Math.floor(MAX_MASTER_DATA_ID / MAX_PAGE_SIZE)
-
-function parseQueryInteger({ value }: { value: unknown }) {
-  return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value
-}
-
-export class EmployeeDirectoryDto {
+export class EmployeeDirectoryDto extends PaginationDto {
   @IsOptional()
   @Transform(trimString)
   @IsString()
@@ -38,17 +33,17 @@ export class EmployeeDirectoryDto {
   @IsEnum(EmployeeStatus)
   status?: EmployeeStatus
 
-  @Transform(parseQueryInteger)
-  @IsInt()
-  @Min(1)
-  @Max(MAX_PAGE)
-  page = 1
+  @IsOptional()
+  @IsIn(SALARY_CURRENCIES)
+  salaryCurrency?: SalaryCurrency
 
-  @Transform(parseQueryInteger)
-  @IsInt()
-  @Min(1)
-  @Max(MAX_PAGE_SIZE)
-  pageSize = 25
+  @IsOptional()
+  @IsString()
+  minSalary?: string
+
+  @IsOptional()
+  @IsString()
+  maxSalary?: string
 
   @IsIn(SORT_FIELDS)
   sortBy: typeof SORT_FIELDS[number] = 'employeeCode'

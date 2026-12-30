@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma } from '../generated/prisma/client'
 import { EmployeeStatus } from '../generated/prisma/enums'
+import { formatDate, parseSalaryAmount, utcToday } from '../salary/salary-values'
 import { EmployeeDirectoryDto } from './dto/employee-directory.dto'
 import { CreateEmployeeDto, UpdateEmployeeDto } from './dto/employee-profile.dto'
 import { EmployeesRepository } from './employees.repository'
@@ -10,7 +11,17 @@ export class EmployeesService {
   constructor(private readonly employees: EmployeesRepository) {}
 
   async list(query: EmployeeDirectoryDto) {
-    const [items, total] = await this.employees.list(query)
+    const { salaryCurrency, minSalary, maxSalary } = query
+    if (!salaryCurrency && (minSalary !== undefined || maxSalary !== undefined)) {
+      throw new BadRequestException('salaryCurrency is required when filtering by a salary amount')
+    }
+    const min = minSalary === undefined ? undefined : parseSalaryAmount(minSalary, 'minSalary')
+    const max = maxSalary === undefined ? undefined : parseSalaryAmount(maxSalary, 'maxSalary')
+    if (min && max && min.gt(max)) throw new BadRequestException('minSalary must be less than or equal to maxSalary')
+
+    const [items, total] = salaryCurrency
+      ? await this.employees.list(query, { currency: salaryCurrency, asOf: formatDate(utcToday()), min, max })
+      : await this.employees.list(query)
     return { items, total, page: query.page, pageSize: query.pageSize }
   }
 

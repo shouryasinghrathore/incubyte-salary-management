@@ -4,9 +4,10 @@ import { CountriesModule } from './countries/countries.module'
 import { DepartmentsModule } from './departments/departments.module'
 import { EmployeesModule } from './employees/employees.module'
 import { HealthController } from './health.controller'
+import { SalaryModule } from './salary/salary.module'
 
 @Module({
-  imports: [AuthModule, CountriesModule, DepartmentsModule, EmployeesModule],
+  imports: [AuthModule, CountriesModule, DepartmentsModule, EmployeesModule, SalaryModule],
   controllers: [HealthController],
 })
 export class AppModule {}
