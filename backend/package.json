@@ -18,7 +18,8 @@
     "hr:provision": "node dist/commands/provision-hr.js",
     "db:generate": "prisma generate",
     "db:deploy": "prisma migrate deploy",
-    "db:status": "prisma migrate status"
+    "db:status": "prisma migrate status",
+    "db:seed": "node dist/commands/seed-employees.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

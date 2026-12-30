@@ -175,6 +175,38 @@ The protective apostrophe is part of the exported value and changes affected tex
 
 T07 verification passed 124 backend unit and HTTP tests and 54 isolated PostgreSQL integration tests, including eight CSV database tests. The CSV tests imported the full 10,000-record limit and verified preview, rollback, concurrent duplicate handling, quoted fields, and filtered export. Backend lint, typecheck, and build passed.
 
+## Seed a demo database
+
+Point `DATABASE_URL` at a local or disposable demo database. From the repository root, apply migrations and build the backend.
+
+```sh
+npm --prefix backend run db:deploy
+npm --prefix backend run build
+```
+
+Provision `hr-demo@example.test` once using the hidden password prompt in [HR authentication](#hr-authentication). The seed uses that HR manager to attribute salary revisions. Then run the seed with explicit opt-in.
+
+```sh
+npm --prefix backend run db:seed -- --confirm-synthetic
+```
+
+The command refuses `NODE_ENV=production`. It inserts employees and their salary records in batches within one transaction, reuses countries by code and departments by name, and identifies fixtures by stable employee UUID. Reruns preserve existing records, including edited profiles and added salary revisions. If a new fixture's code or email belongs to a different employee, the transaction rolls back.
+
+The seed adds exactly 10,000 employees to a fresh database. It spans Engineering, Finance, Operations, People, Sales, and Support. The annual salary bands are illustrative and expressed in local currency.
+
+| Country | Currency | Annual band |
+| --- | --- | ---: |
+| India | INR | 450,000–3,500,000 |
+| United States | USD | 50,000–190,000 |
+| United Kingdom | GBP | 28,000–125,000 |
+| Germany | EUR | 36,000–120,000 |
+| Singapore | SGD | 42,000–170,000 |
+| Australia | AUD | 60,000–180,000 |
+
+The fixture contains 9,500 active and 500 inactive employees. As of December 31, 2026 UTC, 9,700 have two effective salary records, 200 have a future-only record, and 100 have no salary history. Another 500 employees have a scheduled raise, for 700 future records in all. The fixed effective dates fall in 2024, 2026, and 2028. The application uses the actual UTC date, so the scheduled records begin taking effect in 2028.
+
+Verification on two fresh PostgreSQL 17 databases created 10,000 employees and 20,100 salary records on each first run. Each rerun created zero rows. Ordered exports of employee identities, master data names and codes, salary values and dates, and HR authorship matched across `Pacific/Kiritimati` and `Pacific/Honolulu`. The 56 PostgreSQL integration tests passed, including checks for salary validity, foreign-key relationships, rollback on a conflicting email, concurrent seeding, and preservation of existing records. All 124 backend unit and HTTP tests, lint, typecheck, and build also passed.
+
 ## Verify the project
 
 ```sh
