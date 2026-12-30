@@ -345,3 +345,20 @@
 - Reviewed the assertions and reused the passing HTTP, PostgreSQL, frontend and seeded browser evidence for all three fixes. Cross-checked the reported performance values, timings, warmups and percentiles against the original harness and logs. The review documents the boundaries of the measurements and the remaining application limitations.
 - Inspected the initial analytics timeout and ran the affected test three times in isolation and three times simultaneously. All six runs passed. The original timeout remains recorded, and its cause is unconfirmed. The test was unchanged. The full suites, lint, typechecks, builds and production audits retained their original passing evidence.
 - Marked T12 complete after the acceptance review. T13 remains open.
+
+## T13 — Deployment preparation (2026-12-31 IST)
+
+**Prompt**
+
+> Prepare deployment only for a Render Static Site, Render Free Web Service, and Neon PostgreSQL 17. Configure builds, platform binding, CORS and database connections. Document safe migrations and one-time HR provisioning and synthetic seeding. Preserve local development, run targeted verification, and leave the changes uncommitted and T13 unchecked for review.
+
+**Decisions**
+
+- Added a Render Blueprint for the two services with Node 24.24.0, manual deploys, a liveness check, and a static SPA rewrite. Each build includes development dependencies for compilation. The API enables CORS for exactly the configured HTTPS frontend origin with the methods and headers used by the app. Render production uses `0.0.0.0` and the platform port. Local development keeps loopback binding and Vite's `/api` proxy. [Render Blueprint reference](https://render.com/docs/blueprint-spec)
+- Kept `DATABASE_URL` for the API's pooled connection using a restricted role. Prisma CLI uses the direct `MIGRATION_DATABASE_URL` when supplied. The README gives an operator-only migration, provisioning, and seed sequence against `salary_demo`, with secrets entered through hidden prompts. The seed still requires explicit confirmation and refuses production mode. Render's build and start commands contain no database writes. [Neon pooling and direct connections](https://neon.com/docs/connect/connection-pooling)
+
+**Verification**
+
+- The new HTTP configuration test initially failed because the deployment configuration was missing. After implementation, 38 targeted backend tests passed across HTTP configuration, health, authentication, and CSV. Eight frontend auth and navigation tests passed. Both packages passed lint and typecheck, and both Render build commands passed from clean temporary service roots. The frontend bundle contained the test HTTPS API URL, and `render.yaml` passed validation against Render's published Blueprint JSON Schema.
+- Rehearsed the setup on a disposable PostgreSQL 17 database. Prisma applied both migrations and reported the schema current with a working migration URL and unusable runtime URL. The CLI provisioned one synthetic HR user, refused production-mode seeding and seeding without opt-in, then inserted 10,000 employees and 20,100 revisions. The built API listened on the configured wildcard port and passed preflight, origin rejection, login, directory, profile edits, salary, analytics, and CSV import and export using the restricted PostgreSQL role. The test resources were removed.
+- The README records dashboard steps and free-tier constraints. Hosted TLS, live Render routing, and end-to-end cloud checks are pending approval and deployment. T13 remains unchecked and the working changes are uncommitted.

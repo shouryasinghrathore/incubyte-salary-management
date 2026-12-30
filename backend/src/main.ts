@@ -1,18 +1,16 @@
 import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
 import { AppModule } from './app.module'
+import { readHttpConfig } from './config/http-config'
 import { loadLocalEnv } from './config/local-env'
 
 async function bootstrap() {
   loadLocalEnv()
-  const port = Number(process.env.PORT ?? '3000')
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('PORT must be an integer between 1 and 65535')
-  }
-
+  const { host, port, cors } = readHttpConfig(process.env)
   const app = await NestFactory.create(AppModule)
+  if (cors) app.enableCors(cors)
   app.enableShutdownHooks()
-  await app.listen(port, '127.0.0.1')
+  await app.listen(port, host)
 }
 
 void bootstrap().catch((error: unknown) => {

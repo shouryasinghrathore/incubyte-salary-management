@@ -60,7 +60,7 @@ The browser holds the access token in memory. Reloading the page requires signin
 
 The API base defaults to `/api`. Vite forwards that prefix to `http://127.0.0.1:3000` and strips it before sending the request to NestJS. If the local API uses another port, copy `frontend/.env.example` to `frontend/.env.local` and set `API_PROXY_TARGET` to the API origin.
 
-For deployment, serve `frontend/dist` over HTTPS and return `index.html` for frontend routes such as `/analytics`. Route `/api/*` to NestJS before applying the frontend fallback and strip the `/api` prefix at the proxy. To use a different API base, set the public `VITE_API_BASE_URL` when building the frontend. An API on a separate origin requires CORS for the frontend origin and its `Authorization` and `Content-Type` headers. [Vite environment variables](https://vite.dev/guide/env-and-mode.html)
+For the hosted demo, set the public `VITE_API_BASE_URL` to the Render Web Service's HTTPS origin when building the frontend. See [Render and Neon demo deployment](#render-and-neon-demo-deployment). [Vite environment variables](https://vite.dev/guide/env-and-mode.html)
 
 ```sh
 npm --prefix frontend test -- src/App.test.tsx
@@ -243,6 +243,95 @@ The seed adds exactly 10,000 employees to a fresh database. It spans Engineering
 The fixture contains 9,500 active and 500 inactive employees. As of December 31, 2026 UTC, 9,700 have two effective salary records, 200 have a future-only record, and 100 have no salary history. Another 500 employees have a scheduled raise, for 700 future records in all. The fixed effective dates fall in 2024, 2026, and 2028. The application uses the actual UTC date, so the scheduled records begin taking effect in 2028.
 
 Verification on two fresh PostgreSQL 17 databases created 10,000 employees and 20,100 salary records on each first run. Each rerun created zero rows. Ordered exports of employee identities, master data names and codes, salary values and dates, and HR authorship matched across `Pacific/Kiritimati` and `Pacific/Honolulu`. The 56 PostgreSQL integration tests passed, including checks for salary validity, foreign-key relationships, rollback on a conflicting email, concurrent seeding, and preservation of existing records. All 124 backend unit and HTTP tests, lint, typecheck, and build also passed.
+
+## Render and Neon demo deployment
+
+After review and approval, make the reviewed commit available on `main`. Use a Render Static Site, a Render Free Web Service in Oregon, and a dedicated Neon Free PostgreSQL 17 project. The database and HR account are for synthetic demonstration data. Use the same reviewed revision for the operator commands and both Render services.
+
+### 1. Prepare Neon and apply the migrations
+
+1. In the Neon Console, create a **Free** project with **PostgreSQL 17**, preferably in AWS US West (Oregon), close to Render. Create a database named `salary_demo`. Select its intended branch and database in the **Connect** dialog. Copy the database owner's connection URI with **Connection pooling** off. Keep `sslmode=require` in the Prisma CLI URL and add `sslaccept=strict` and `connect_timeout=30`. Store the URI in your password manager. [Neon pooling and direct connections](https://neon.com/docs/connect/connection-pooling)
+2. From the reviewed checkout on a trusted workstation, use Node 24 and npm 11. Install and build before loading the owner credential. Paste the direct URI into the hidden Bash prompt. Prisma CLI prefers `MIGRATION_DATABASE_URL` and falls back to `DATABASE_URL` for local Docker. Only the trusted workstation needs the owner URI.
+
+   ```bash
+   npm --prefix backend ci --include=dev && npm --prefix backend run build && bash <<'DEMO_SETUP'
+   set -euo pipefail
+   IFS= read -rs -p 'Neon direct owner URI for salary_demo: ' MIGRATION_DATABASE_URL < /dev/tty
+   printf '\n' >&2
+   export MIGRATION_DATABASE_URL
+   node <<'VALIDATE_URL'
+   const url = URL.parse(process.env.MIGRATION_DATABASE_URL)
+   if (url?.protocol !== 'postgresql:' || url.pathname !== '/salary_demo' ||
+       !url.hostname.endsWith('.neon.tech') || url.hostname.includes('-pooler.') ||
+       url.searchParams.get('sslmode') !== 'require' || url.searchParams.get('sslaccept') !== 'strict') {
+     console.error('Use the direct Neon URI for salary_demo with sslmode=require and sslaccept=strict.')
+     process.exitCode = 1
+   }
+   VALIDATE_URL
+   npm --prefix backend run db:deploy
+   npm --prefix backend run db:status
+
+   export DATABASE_URL="$MIGRATION_DATABASE_URL"
+   IFS= read -rs -p 'Unique demo HR password (15 to 128 characters): ' demo_hr_password < /dev/tty
+   printf '\n' >&2
+   printf '%s\n' "$demo_hr_password" | npm --silent --prefix backend run hr:provision -- --name 'Demo HR' --email hr-demo@example.test
+   unset demo_hr_password
+   NODE_ENV=development npm --prefix backend run db:seed -- --confirm-synthetic
+   DEMO_SETUP
+   ```
+
+   Run the provisioning and seed block once against the new `salary_demo` database. A new database should have **10,000 employees and 20,100 salary revisions** after seeding. Confirm those counts in the Neon SQL Editor before testing with new records. The seed command requires explicit confirmation, refuses `NODE_ENV=production`, and preserves seeded records on repeat runs. If provisioning already succeeded, run only the seed command with the verified owner URI in `DATABASE_URL` from the workstation. Store the demo HR password in a password manager and share it privately with authorized reviewers.
+
+3. Create a limited login for the Web Service. Connect with PostgreSQL 17 or newer `psql` from the workstation, replacing `DIRECT_NEON_HOST` and `NEON_OWNER_ROLE` with the host and role shown in the Neon Connect dialog. Enter the owner password when prompted. Execute the grants only in `salary_demo`. The `\password` prompt sets the runtime password without putting it in the SQL history. [Neon role guidance](https://neon.com/docs/security/security-overview)
+
+   ```sh
+   PGSSLMODE=verify-full PGSSLROOTCERT=system psql -X -W -h DIRECT_NEON_HOST -p 5432 -U NEON_OWNER_ROLE -d salary_demo
+   ```
+
+   ```sql
+   CREATE ROLE salary_runtime LOGIN;
+   \password salary_runtime
+   GRANT CONNECT ON DATABASE salary_demo TO salary_runtime;
+   GRANT USAGE ON SCHEMA public TO salary_runtime;
+   GRANT SELECT ON public."User", public."Department", public."Country" TO salary_runtime;
+   GRANT SELECT, INSERT, UPDATE ON public."Employee" TO salary_runtime;
+   GRANT SELECT, INSERT ON public."SalaryRecord" TO salary_runtime;
+   SELECT (SELECT count(*) FROM public."Employee") AS employees,
+          (SELECT count(*) FROM public."SalaryRecord") AS salary_revisions;
+   ```
+
+4. Copy or assemble the pooled URI using the `salary_runtime` role, its URL-encoded password, the hostname shown with **Connection pooling** on, and `/salary_demo?sslmode=verify-full&connect_timeout=30`. Keep it private. Only this URI goes in Render's `DATABASE_URL`.
+
+For subsequent releases, verify the branch and database, review the pending migration SQL, and apply it from the trusted workstation with `db:deploy` and `db:status` before manually deploying the compatible application revision. Apply any new runtime grants before starting the new API. If a migration fails, stop the release and investigate the failure before retrying. Render Free Web Services lack a pre-deploy command. Build and start run without database migrations, provisioning, or seeding. [Render Blueprint command reference](https://render.com/docs/blueprint-spec)
+
+### 2. Create the Render services
+
+Use the dashboard sequence below to obtain the actual service URLs. The root [`render.yaml`](render.yaml) provides equivalent Blueprint settings with automatic deploys off. If using a new Blueprint instead, review its two service entries before selecting **Deploy Blueprint**. Supply the same settings listed below. Use `https://pending.invalid` for either cross-service origin until the dashboards report the real URLs, then replace it and manually deploy the affected service. [Render first deployment](https://render.com/docs/your-first-deploy)
+
+1. Select **New → Static Site**, connect the repository and select `main`. Use `incubyte-salary-web` as the service name, root directory `frontend`, build command `npm ci --include=dev && npm run build`, and publish directory `dist`. Set `NODE_VERSION=24.24.0` and temporarily set `VITE_API_BASE_URL=https://pending.invalid`. Set **Auto-Deploy** to **Off**. Create the site and copy its actual HTTPS URL. Under **Redirects/Rewrites**, add **Rewrite** from `/*` to `/index.html` for direct SPA route requests. [Render static rewrites](https://render.com/docs/redirects-rewrites)
+2. Select **New → Web Service**, connect the same repository and select `main`. Use `incubyte-salary-api`, runtime **Node**, region **Oregon**, instance type **Free**, and root directory `backend`. Set build command `npm ci --include=dev && npm run build`, start command `npm start`, health check path `/health`, and **Auto-Deploy** to **Off**. Add the environment variables below. Create the service and copy its actual HTTPS URL. Render provides `PORT`. The API binds to `0.0.0.0` when `NODE_ENV=production`. [Render Blueprint configuration](https://render.com/docs/blueprint-spec)
+
+   | Variable | Value |
+   | --- | --- |
+   | `NODE_VERSION` | `24.24.0` |
+   | `NODE_ENV` | `production` |
+   | `DATABASE_URL` | Pooled Neon URI for `salary_runtime`, with `sslmode=verify-full` |
+   | `JWT_SECRET` | A fresh 64-character hex value from `openssl rand -hex 32` |
+   | `FRONTEND_ORIGIN` | Exact Static Site HTTPS origin as shown by Render, without a trailing slash |
+
+3. In the Static Site's **Environment** settings, set `VITE_API_BASE_URL` to the actual Web Service HTTPS origin, without `/api`, and save and redeploy the site. Vite embeds this public setting at build time. Keep `JWT_SECRET`, both database URLs, and the HR password out of frontend variables, Git, screenshots and logs.
+
+### 3. Verify the live demo
+
+- Open `https://<api-host>/health` and expect `{"status":"ok"}`. An unauthenticated request to `https://<api-host>/employees` should return HTTP 401. Health checks verify process liveness. The sign-in and directory checks exercise database connectivity.
+- Send an `OPTIONS` request to `/employees` with `Origin` set to the exact frontend origin, `Access-Control-Request-Method: GET` and `Access-Control-Request-Headers: authorization`. Expect HTTP 204 and an `Access-Control-Allow-Origin` matching the frontend. Repeat with `Origin: https://other.example.test` and verify that no allowed-origin header is returned.
+- Open `https://<frontend-host>/employees` directly and sign in as `hr-demo@example.test`. Verify the deep link resumes, the fresh directory has 10,000 employees, analytics reports currencies separately, and a CSV export downloads. Use a uniquely named synthetic employee to verify creation, a salary revision, and CSV preview and commit. Sign out and verify that opening a protected route prompts for sign-in again.
+
+### Free-tier limits and verification status
+
+Render Free Web Services spin down after about 15 minutes idle and can take about a minute to wake. The instance filesystem is ephemeral. Static site and API builds and traffic count against the workspace's included usage. Login throttling is in-memory and uses the connection IP, so requests through the hosting proxy can share the same five-attempt window. Neon Free scales compute to zero after five minutes of inactivity and has compute, storage and transfer allowances. Check usage in both dashboards and allow for cold starts during the demo. [Render Free limits](https://render.com/docs/free) · [Neon Free plans](https://neon.com/docs/introduction/plans) · [Neon scale to zero](https://neon.com/docs/introduction/scale-to-zero)
+
+Preparation verification passed 38 focused backend tests, 8 frontend sign-in and session tests, lint and typechecks. Both Render build commands passed from clean temporary copies. The frontend build embedded a test HTTPS API origin, and the Blueprint passed Render's published JSON Schema validation. A local PostgreSQL 17 rehearsal verified direct migration URL precedence, schema status, HR provisioning, both seed guards, and the exact fixture counts. The built production API listened on the configured wildcard port and passed login, directory, salary, analytics and CSV checks with the restricted runtime role. Render URL assignment and rewrites, the hosted Neon TLS connections, and live smoke verification remain pending.
 
 ## Verify the project
 
