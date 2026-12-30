@@ -64,3 +64,36 @@
 - A fresh migration deployment succeeded, a replay applied nothing, migration status was current, and Prisma found no modeled schema differences. Applying the migration SQL in a separate disposable database with a pre-existing `User` table caused a conflict. PostgreSQL rolled back the schema changes and preserved the existing row.
 - Backend clean install, Prisma validation and formatting, lint, typecheck, the health smoke test, and build passed again. T02 met its acceptance criteria and was marked complete.
 - Foreign keys protect dependent rows from deletion through their parents. Direct salary updates or deletes remain possible for database roles with those privileges. Code checks enforce format only. PostgreSQL rounds excess fractional digits to the column scale, so input precision validation belongs in the salary write path. [PostgreSQL numeric types](https://www.postgresql.org/docs/17/datatype-numeric.html)
+
+## T03 — HR authentication (2026-12-30)
+
+**Prompt**
+
+> Implement only T03 from TASKS.md, following AGENTS.md and ARCHITECTURE.md. Implement HR login using Argon2id password hashing, short-lived JWT access tokens, DTO validation, login rate limiting, authentication and HR_MANAGER authorization guards. Use secure environment-based JWT configuration, generic invalid-credential responses, normalized email addresses and a controlled HR provisioning command. Do not expose passwords or password hashes. Protect endpoints by default except explicitly public routes. Follow TDD for successful login, invalid credentials, missing, expired and invalid tokens, and unauthorized access. Run relevant checks and record actual results in README.md and AI_WORKFLOW.md. Do not implement public registration, refresh tokens, frontend authentication or T04. Stop for review without committing.
+
+> please check is there is any thingthat is not implemented according to T03
+
+**Implementation and decisions**
+
+- Provisioning writes only the `HR_MANAGER` role, normalizes email in the same way as login, hashes the password with Argon2id, and rejects duplicate emails. The operator supplies the password through stdin and command output omits credentials. Login verifies the stored hash and uses a dummy hash for unknown accounts before returning the same HTTP 401 response. [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+- The JWT key comes from the environment as 32 random bytes encoded in hex. Tokens carry a subject, role and access purpose. Verification checks the algorithm, issuer, audience, lifetime and required claims. Token lifetime defaults to 900 seconds and accepts a configured value of 60 to 900 seconds. [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html)
+- Mounted distinct global authentication and HR role guards. Only login and health are explicitly public. Login uses strict DTO validation, suppresses malformed-JSON content in error responses, and throttles requests to five attempts per minute per observed IP in each API process.
+
+**Verification and review**
+
+- The first runnable HTTP suite failed all 15 tests before the auth module was attached. Login returned HTTP 404 and the unmarked test route returned 200 without a token. A separate regression test reproduced raw credential text in a JSON parse error, then passed once the login error response was redacted.
+- Clean install, lint, typecheck, build, and all 24 backend tests passed. The HTTP tests cover login, generic credential errors, invalid payloads, malformed JSON, missing and invalid tokens, expiration, role rejection, public health, and rate limiting. A test-only controller exercises the global guards through the real Nest application. All 28 PostgreSQL schema integration tests also passed.
+- A separate smoke run used the compiled CLI and API against a disposable PostgreSQL instance. It confirmed short-password rejection, normalized email uniqueness, the stored Argon2id parameters, successful login and identical invalid-credential responses. The first run failed because the verifier used the wrong hash-prefix length. The corrected check passed without printing the hash. The test database resources were removed.
+- The backend production audit returned zero findings. The full install reported the existing 19 moderate development findings.
+- The implementation review found all T03 requirements present and left the task open for the user's acceptance review.
+
+**Review and closeout (2026-12-30)**
+
+> Review T03 against its acceptance criteria. Verify JWT signature and expiry validation, secret handling, password hashing, generic credential errors, default-deny authorization, rate limiting and safe HR provisioning. Ensure passwords, hashes and tokens are not exposed in logs or committed files. Document the single-process rate limiter and lack of immediate token revocation as known limitations. If all checks pass, mark T03 complete, update AI_WORKFLOW.md, commit and push to main with the message "feat: implement secure HR authentication". Do not start T04.
+
+- All 24 backend tests and 28 isolated PostgreSQL integration tests passed. Backend clean install, lint, typecheck, and build passed. The production dependency audit returned zero findings. The backend still has 19 moderate development dependency findings.
+- The guard tests verified that a valid HR token opens an unmarked route, missing or invalid tokens receive HTTP 401, and a valid signature with the wrong role receives 403. Invalid coverage includes expiration, missing expiry, wrong signature, algorithm, issuer, audience and purpose. The built API failed to start with a missing or malformed signing key.
+- The compiled provisioning command read the password from stdin, rejected a password argument and duplicate normalized email, and created two synthetic HR users with distinct Argon2id hashes for the same verification password. PostgreSQL confirmed the expected role and Argon2id parameters.
+- The built API returned identical errors for a wrong password and an unknown email, redacted malformed JSON, and blocked the sixth login attempt with HTTP 429 even when it supplied an `X-Forwarded-For` header. Health remained public.
+- Replaced fixed test credentials with generated values. The proposed commit scan found no credential material and confirmed that local environment files are ignored and the template's secret fields are empty. Captured default API, provisioning, migration and PostgreSQL logs contained none of the test passwords, encoded hashes, JWT signing keys, or issued access tokens. The disposable database resources were removed. [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+- Marked T03 complete after verifying the acceptance criteria. Known limitations are the per-process, per-IP login limiter and the lack of immediate individual token revocation. Tokens remain valid until expiry while their signing key remains active.

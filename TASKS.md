@@ -23,7 +23,7 @@ Complete in order unless dependencies permit otherwise. Before each task, review
 - [x] T00 — Planning
 - [x] T01 — Project scaffold
 - [x] T02 — Data model and migrations
-- [ ] T03 — HR authentication
+- [x] T03 — HR authentication
 - [ ] T04 — Employee directory and master data
 - [ ] T05 — Salary management
 - [ ] T06 — Compensation analytics
