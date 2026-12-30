@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from '../App'
@@ -13,7 +14,7 @@ const future = { id: 'salary-2', amount: '9999999999999.99', currencyCode: 'USD'
 const history = { id: 'salary-0', amount: '100.00', currencyCode: 'INR', effectiveFrom: '1999-01-01' }
 const page = (items: unknown[], total = items.length) => ({ items, total, page: 1, pageSize: 25 })
 
-function setup(path: string) {
+function setup(path: string, queryClient?: QueryClient) {
   let profile = employee
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const { pathname } = new URL(url, 'http://local.test')
@@ -35,11 +36,13 @@ function setup(path: string) {
     }
   })
   vi.stubGlobal('fetch', fetch)
-  render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={[path]}><App queryClient={queryClient} /></MemoryRouter>)
   fireEvent.change(screen.getByLabelText(/^Work email/), { target: { value: 'hr@example.test' } })
   fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'synthetic-password' } })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-  return fetch
+  return Object.assign(fetch, {
+    updateProfile(changes: Partial<typeof employee>) { profile = { ...profile, ...changes } },
+  })
 }
 
 afterEach(() => {
@@ -129,4 +132,27 @@ it('creates a profile, edits it, and confirms both status transitions', async ()
   fireEvent.click(within(screen.getByRole('dialog', { name: 'Reactivate employee?' })).getByRole('button', { name: 'Reactivate' }))
   await screen.findByText('Employee reactivated.')
   expect(screen.getByRole('button', { name: 'Add salary revision' })).toBeTruthy()
+})
+
+it('saves only edited fields when another HR user updates the profile while editing', async () => {
+  const client = new QueryClient()
+  const fetch = setup('/employees/employee-1', client)
+  await screen.findByRole('heading', { name: 'Mira Kelly' })
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }))
+  const edit = within(screen.getByRole('dialog', { name: 'Edit profile' }))
+  fireEvent.change(edit.getByLabelText(/^Last name/), { target: { value: 'Patel' } })
+
+  // Another session saves a different field and this profile refetches while the dialog stays open.
+  fetch.updateProfile({ firstName: 'Meera' })
+  await act(async () => {
+    await client.refetchQueries({ predicate: (query) => query.queryKey.includes('employee-1') })
+  })
+  expect((edit.getByLabelText(/^First name/) as HTMLInputElement).value).toBe('Mira')
+  fireEvent.click(edit.getByRole('button', { name: 'Save employee' }))
+
+  await waitFor(() => {
+    const patch = fetch.mock.calls.find(([url, init]) => url.endsWith('/employee-1') && init?.method === 'PATCH')
+    expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ lastName: 'Patel' })
+  })
+  await screen.findByRole('heading', { name: 'Meera Patel' })
 })

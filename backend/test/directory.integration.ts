@@ -153,7 +153,7 @@ it('deactivates and reactivates without deleting or changing salary history', as
     data: { name: 'Directory Test HR', email: 'hr@directory.example.test', role: 'HR_MANAGER', passwordHash: 'test-fixture' },
   })
   const salary = await prisma.salaryRecord.create({
-    data: { employeeId: employee.id, amount: '75000.25', currencyCode: 'NZD', effectiveFrom: new Date('2025-05-01'), createdBy: hr.id },
+    data: { employeeId: employee.id, amount: '75000.25', currencyCode: 'AUD', effectiveFrom: new Date('2025-05-01'), createdBy: hr.id },
   })
   const path = `/employees/${employee.id}`
 

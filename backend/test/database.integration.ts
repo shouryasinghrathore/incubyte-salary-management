@@ -121,11 +121,11 @@ it('rejects a malformed country code in PostgreSQL', async () => {
   `).rejects.toMatchObject(checkViolation('Country_code_format_check'))
 })
 
-it('rejects a malformed currency code in PostgreSQL', async () => {
+it.each(['g1p', 'CAD'])('rejects the unsupported currency %s in PostgreSQL', async (code) => {
   await expect(db.$executeRaw`
     INSERT INTO "SalaryRecord" ("employeeId", "amount", "currencyCode", "effectiveFrom", "createdBy")
-    VALUES (${employeeId}::uuid, 1.00, 'g1p', DATE '2026-04-01', ${userId}::uuid)
-  `).rejects.toMatchObject(checkViolation('SalaryRecord_currencyCode_format_check'))
+    VALUES (${employeeId}::uuid, 1.00, ${code}, DATE '2026-04-01', ${userId}::uuid)
+  `).rejects.toMatchObject(checkViolation('SalaryRecord_currencyCode_supported_check'))
 })
 
 it('allows different employees on the same date and preserves revisions on distinct dates', async () => {

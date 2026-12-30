@@ -32,7 +32,7 @@ Complete in order unless dependencies permit otherwise. Before each task, review
 - [x] T09 — Frontend foundation
 - [x] T10 — Employee and salary UI
 - [x] T11 — Analytics and CSV UI
-- [ ] T12 — Verification and hardening
+- [x] T12 — Verification and hardening
 - [ ] T13 — Deployment and submission
 
 ## Review checkpoint

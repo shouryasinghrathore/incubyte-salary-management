@@ -93,6 +93,17 @@ it('logs in with a normalized email and issues a short-lived token that opens pr
   expect((await request(app, '/test-protected', bearer(body.accessToken))).status).toBe(200)
 })
 
+it('prevents HTTP storage of protected responses for both authorized and denied callers', async () => {
+  const token = await jwt.signAsync(claims, { expiresIn: 600 })
+  const allowed = await request(app, '/test-protected', bearer(token))
+  const denied = await request(app, '/test-protected')
+
+  expect(allowed.status).toBe(200)
+  expect(denied.status).toBe(401)
+  expect(allowed.headers.get('cache-control')).toBe('no-store')
+  expect(denied.headers.get('cache-control')).toBe('no-store')
+})
+
 it('returns the same generic response for unknown email and wrong password', async () => {
   const unknown = await login(app, { email: 'unknown@example.test', password })
   const wrong = await login(app, { email, password: 'wrong-password' })

@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { Reflector } from '@nestjs/core'
 import { JwtService } from '@nestjs/jwt'
 import { isUUID } from 'class-validator'
+import type { ServerResponse } from 'node:http'
 import { AuthenticatedRequest, isPublicRoute } from './route-access'
 
 @Injectable()
@@ -11,7 +12,9 @@ export class AuthenticationGuard implements CanActivate {
   async canActivate(context: ExecutionContext) {
     if (isPublicRoute(this.reflector, context)) return true
 
-    const request = context.switchToHttp().getRequest<AuthenticatedRequest>()
+    const http = context.switchToHttp()
+    http.getResponse<ServerResponse>().setHeader('Cache-Control', 'no-store')
+    const request = http.getRequest<AuthenticatedRequest>()
     const match = request.headers.authorization?.match(/^Bearer (\S+)$/i)
     if (!match) throw new UnauthorizedException()
 

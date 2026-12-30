@@ -18,11 +18,16 @@ export function EmployeeForm({ employee, onClose, onSaved }: {
   const { request } = useAuth()
   const client = useQueryClient()
   const { departments, countries } = useLookups()
-  const [department, setDepartment] = useState(String(employee?.department.id ?? ''))
-  const [country, setCountry] = useState(String(employee?.country.id ?? ''))
+  // Use the values the editor opened with even if the profile refetches while the dialog is open.
+  const [initial] = useState(() => employee && {
+    employeeCode: employee.employeeCode, firstName: employee.firstName, lastName: employee.lastName, email: employee.email,
+    departmentId: employee.department.id, countryId: employee.country.id,
+  } satisfies EmployeeInput)
+  const [department, setDepartment] = useState(String(initial?.departmentId ?? ''))
+  const [country, setCountry] = useState(String(initial?.countryId ?? ''))
   const [validation, setValidation] = useState('')
   const mutation = useMutation({
-    mutationFn: (input: EmployeeInput) => employee
+    mutationFn: (input: Partial<EmployeeInput>) => employee
       ? request<Employee>(`/employees/${employee.id}`, json('PATCH', input))
       : request<Employee>('/employees', json('POST', input)),
     onSuccess: (saved) => {
@@ -40,13 +45,24 @@ export function EmployeeForm({ employee, onClose, onSaved }: {
     const employeeCode = String(data.get('employeeCode')).trim()
     const firstName = String(data.get('firstName')).trim()
     const lastName = String(data.get('lastName')).trim()
-    const email = String(data.get('email')).trim()
+    const email = String(data.get('email')).trim().toLowerCase()
     if (![employeeCode, firstName, lastName].every((value) => /^\P{Cc}+$/u.test(value))) {
       setValidation('Enter an employee code and both names without control characters.')
       return
     }
     setValidation('')
-    mutation.mutate({ employeeCode, firstName, lastName, email, departmentId: Number(department), countryId: Number(country) })
+    const input: EmployeeInput = {
+      employeeCode, firstName, lastName, email, departmentId: Number(department), countryId: Number(country),
+    }
+    const changes = initial ? Object.fromEntries(
+      (Object.keys(input) as (keyof EmployeeInput)[]).filter((key) => input[key] !== initial[key])
+        .map((key) => [key, input[key]]),
+    ) : input
+    if (Object.keys(changes).length === 0) {
+      onClose()
+      return
+    }
+    mutation.mutate(changes)
   }
 
   return <Dialog open onClose={() => { if (!mutation.isPending) onClose() }} fullWidth maxWidth="sm" aria-labelledby="employee-form-title">
@@ -61,7 +77,7 @@ export function EmployeeForm({ employee, onClose, onSaved }: {
           {departments.isSuccess && countries.isSuccess && unavailable && <Alert severity="info">At least one department and country must exist before saving an employee.</Alert>}
           {fields.map(([name, label, maxLength]) => <TextField
             key={name} name={name} label={label} autoFocus={name === 'employeeCode'} required fullWidth
-            defaultValue={employee?.[name]} type={name === 'email' ? 'email' : 'text'} slotProps={{ htmlInput: { maxLength } }}
+            defaultValue={initial?.[name]} type={name === 'email' ? 'email' : 'text'} slotProps={{ htmlInput: { maxLength } }}
           />)}
           <SelectField label="Department" required value={department} onChange={setDepartment}>
             <option value="">Select a department</option>

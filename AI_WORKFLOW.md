@@ -317,3 +317,31 @@
 - The review found that the charts showed headcounts only. Updated both Recharts comparisons to show backend average annual salary in a single currency. The report filter fixes both chart currencies when selected. Otherwise each chart can select a currency available in its own data. Charts rank with exact cents and use numeric values for bar geometry. Tooltips and tables keep the backend precision, and headings and tooltips identify the currency.
 - Reviewed the API-backed metrics, preview and explicit confirmation, export filters, and post-import directory and analytics invalidation. Reused the prior 15-test evidence for existing behavior. All three targeted workflow tests, frontend lint, and the production build with typecheck passed after the chart changes.
 - Repeated the desktop and 375 px Chrome smoke against the built preview, NestJS, and a fresh synthetic PostgreSQL database. It verified the updated monetary charts and USD filtering along with CSV preview, commit, export, and responsive behavior. Marked T11 complete.
+
+## T12 — Verification and hardening (2026-12-31 IST)
+
+**Prompt**
+
+> Implement only T12. Audit the complete application against REQUIREMENTS.md, ARCHITECTURE.md and AGENTS.md. Prioritize findings before changing code and fix critical and high-priority defects with regression tests. Verify and measure representative HR workflows at 10,000 synthetic employees. Run the complete suites, lint, typechecks, builds and production dependency audits. Record actual findings, results and limitations in REVIEW.md and AI_WORKFLOW.md. Leave deployment, the T12 checkbox and the commit for human review.
+
+**Decisions and review findings**
+
+- Recorded priorities in `REVIEW.md` before implementation. The source audit identified three high-priority defects. Protected API responses lacked an explicit no-store policy, a stale profile editor could overwrite another HR user's unrelated changes, and the database accepted unsupported salary currencies. The new regression tests reproduced all three before the fixes.
+- Set `Cache-Control: no-store` centrally for protected routes. Changed the employee editor to submit a PATCH containing only changes since the dialog opened. Added a validated migration for the existing six-currency allowlist. A legacy unsupported record caused the migration SQL to fail atomically in a disposable database. Applying it after removing the deliberately inserted fixture preserved every field of the existing supported salary record.
+- Retained existing query shapes and indexes based on the measured plans and local HTTP timings. Documented the limits around concurrent edits to the same field, offset pagination, report snapshots, directory salary sorting, CSV buffering and stateless tokens.
+
+**Verification**
+
+- Passed 125 backend unit and HTTP tests, 57 PostgreSQL integration tests, and 16 frontend tests. Backend and frontend lint, typecheck and production builds passed. Both production npm audits reported zero vulnerabilities. The first frontend run timed out in the analytics interaction during parallel verification. The complete isolated run passed without a code change.
+- Provisioned two synthetic HR users and seeded a fresh PostgreSQL 17.12 database with 10,000 employees and 20,100 salary records. The seed repeat added zero rows. Built Chrome desktop and 375 px mobile workflows passed after the smoke harness accounted for search debounce and the shared login rate limit. Verified access controls, employee management, concurrent profile edits, exact effective-dated salary history, analytics filters, and CSV validation, confirmation and export. Keyboard checks covered dialogs, mobile navigation, chart focus and a scrollable directory table.
+- Measured warm serial HTTP requests against the seeded database. Representative p95 times were 7.6 ms for the first directory page, 42.3 ms for name search, 15.5 ms for analytics summary, 65.0 ms for full CSV export, 249.1 ms for a 10,000-row preview, and 2.78 s for a 10,000-row commit. The review records sample sizes, SQL plans, verification against independent dataset calculations and the limits of the measurements.
+- T12 remains unchecked and the changes are uncommitted. Human review is pending.
+
+**Review and closeout (2026-12-31 IST)**
+
+> Review T12 against its acceptance criteria. Verify migration preservation, the three regression tests and benchmark documentation. Investigate the initial frontend test timeout. Reuse passing evidence and run targeted checks as needed. If the criteria pass, mark T12 complete and commit and push to main with the requested message. Leave deployment for T13.
+
+- Applied the initial schema in a disposable PostgreSQL 17.12 database, seeded 10,000 employees and 20,100 revisions, then applied the currency migration through Prisma. Compared every salary column with the pre-migration snapshot using `EXCEPT ALL` in both directions. All 20,100 revisions across six currencies matched, and the new constraint was validated.
+- Reviewed the assertions and reused the passing HTTP, PostgreSQL, frontend and seeded browser evidence for all three fixes. Cross-checked the reported performance values, timings, warmups and percentiles against the original harness and logs. The review documents the boundaries of the measurements and the remaining application limitations.
+- Inspected the initial analytics timeout and ran the affected test three times in isolation and three times simultaneously. All six runs passed. The original timeout remains recorded, and its cause is unconfirmed. The test was unchanged. The full suites, lint, typechecks, builds and production audits retained their original passing evidence.
+- Marked T12 complete after the acceptance review. T13 remains open.
