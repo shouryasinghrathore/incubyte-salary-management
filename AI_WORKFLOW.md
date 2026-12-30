@@ -237,3 +237,30 @@
 - Confirmed each batch writes within one transaction and the advisory lock serializes concurrent runs. The existing final-batch conflict test verified rollback, and the rerun tests preserved edited profiles, existing salary rows, and the HR password hash.
 - Confirmed the seed checks explicit opt-in and rejects production mode before connecting. The operator selects the demo database through `DATABASE_URL`. The existing HR command reads the operator's password from standard input and stores an Argon2id hash. The seed reads only the HR account's ID and role.
 - Reused the 124 passing backend tests, 56 PostgreSQL integration tests, two fresh-database CLI runs, and passing lint, typecheck, and build. The review required only the task and workflow updates. Marked T08 complete.
+
+## T09 — Frontend foundation (2026-12-31)
+
+**Prompt**
+
+> Implement only T09 from TASKS.md following AGENTS.md and ARCHITECTURE.md. Build a premium, modern SaaS frontend using React, TypeScript, Material UI, React Router and TanStack Query. Use a light theme with indigo, slate, white cards and Inter. Build responsive navigation, HR login, protected routes and logout. Use the existing authentication API, keep access tokens in memory, handle expiry and HTTP 401, and clear protected caches on logout. Provide accessible loading, error and empty states, environment-based API configuration, and employee, analytics and CSV placeholders without fabricated metrics. Run focused frontend tests, lint, typecheck and build. Document actual results in README.md and AI_WORKFLOW.md. Do not implement T10 or T11. Stop for review without committing.
+
+**Decisions**
+
+- Built a light Material UI theme with bundled Inter, desktop navigation, a mobile drawer, and an overview with three workflow links. Each workflow page has a labeled empty state.
+- Validated the existing login response before creating an in-memory session. The typed client attaches the bearer token to protected requests. Sign-out, token expiry, and a current-session HTTP 401 abort protected requests and clear the workspace query and mutation caches. The app preserves a requested internal route through login. Login uses a TanStack Query mutation with retries disabled and removes the attempt from its observer when it settles. [TanStack Query cache API](https://tanstack.com/query/latest/docs/framework/react/reference/classes/QueryClient)
+- Chose a same-origin `/api` default with Vite proxying to the existing NestJS service in development and local preview. The README documents the build-time API base URL and reverse proxy setup for deployment. [Vite environment variables](https://vite.dev/guide/env-and-mode.html)
+
+**Verification and review**
+
+- The protected deep-link smoke assertion failed against the scaffold before implementation because it rendered only the original heading. The final focused Vitest run passed eight tests covering the pending login announcement, deep-link return, rejection and retry, rate limiting, service failure, malformed login data, mobile navigation, cache clearing, expiry, and protected HTTP 401.
+- Frontend lint, typecheck, production build, and `git diff --check` passed. The built preview passed desktop and mobile Chrome smoke tests against NestJS and a fresh PostgreSQL 17 database with a synthetic HR account. Verified incorrect and valid credentials, the full deep-link URL, desktop active navigation, no token in browser storage, sign-in after reload, mobile drawer Escape and focus restoration, and sign-out. Visual inspection identified the mobile header scrolling out of view on entry. The final build makes the header sticky and focuses the main region without scrolling it into view.
+- Removed the temporary database and stopped the verification servers. T09 is uncommitted and its checklist entry remains open for human review.
+
+**Review and closeout (2026-12-31)**
+
+> Review T09 against its acceptance criteria. Verify responsive layout, consistent Modern SaaS theme, protected routes, login, logout, token expiry, HTTP 401 handling, query cache cleanup and API configuration. Reuse existing passing test evidence. Run targeted checks only if changes are necessary. If all criteria pass, mark T09 complete, update AI_WORKFLOW.md, commit and push to main with the message "feat: build authenticated React application shell". Do not start T10.
+
+- Confirmed the shared Material UI theme uses bundled Inter, indigo accents, a slate background, and white surfaces. The shell switches from a persistent sidebar to a keyboard-operable mobile drawer at the medium breakpoint. Reused the desktop and mobile Chrome smoke results.
+- Confirmed the route guard preserves the requested internal URL through login. The typed client validates the login response and sends bearer tokens on protected requests. Tokens stay in memory. Logout, expiry, and HTTP 401 for the active session abort protected requests and clear the query and mutation caches. A login HTTP 401 stays on the form with an accessible error.
+- Confirmed that `VITE_API_BASE_URL` configures the build and that the default `/api` prefix is stripped by the Vite proxy before requests reach NestJS. Deployment instructions cover the API proxy and frontend route fallback.
+- Reused the eight passing frontend tests, passing lint, typecheck and production build, and Chrome smoke against NestJS and PostgreSQL. The review required documentation changes only. Marked T09 complete.

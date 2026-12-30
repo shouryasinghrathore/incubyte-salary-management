@@ -29,7 +29,7 @@ Complete in order unless dependencies permit otherwise. Before each task, review
 - [x] T06 — Compensation analytics
 - [x] T07 — CSV import/export
 - [x] T08 — Reproducible seeding
-- [ ] T09 — Frontend foundation
+- [x] T09 — Frontend foundation
 - [ ] T10 — Employee and salary UI
 - [ ] T11 — Analytics and CSV UI
 - [ ] T12 — Verification and hardening

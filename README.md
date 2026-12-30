@@ -52,6 +52,25 @@ curl -fsS http://127.0.0.1:3000/health
 
 The endpoint returns `{"status":"ok"}` when the API is running. The liveness check makes no database query.
 
+## Frontend workspace
+
+Open the Vite URL and sign in with an HR account provisioned as described below. The overview links to placeholder pages for employees, analytics, and CSV workflows. Protected URLs return to the requested page after sign-in.
+
+The browser holds the access token in memory. Reloading the page requires signing in again. Signing out, reaching the token deadline, or receiving HTTP 401 on a protected request ends the browser session and clears its TanStack Query cache.
+
+The API base defaults to `/api`. Vite forwards that prefix to `http://127.0.0.1:3000` and strips it before sending the request to NestJS. If the local API uses another port, copy `frontend/.env.example` to `frontend/.env.local` and set `API_PROXY_TARGET` to the API origin.
+
+For deployment, serve `frontend/dist` over HTTPS and return `index.html` for frontend routes such as `/analytics`. Route `/api/*` to NestJS before applying the frontend fallback and strip the `/api` prefix at the proxy. To use a different API base, set the public `VITE_API_BASE_URL` when building the frontend. An API on a separate origin requires CORS for the frontend origin and its `Authorization` and `Content-Type` headers. [Vite environment variables](https://vite.dev/guide/env-and-mode.html)
+
+```sh
+npm --prefix frontend test -- src/App.test.tsx
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend run build
+```
+
+T09 verification passed all eight focused frontend tests, lint, typecheck, and the production build. A Chrome smoke test at desktop and mobile sizes used the production preview with the existing NestJS API and a temporary PostgreSQL 17 database. It verified invalid and valid HR sign-in, deep-link return, session loss on reload, mobile drawer navigation, and sign-out.
+
 ## HR authentication
 
 Before starting the API, set `DATABASE_URL` and `JWT_SECRET` in the ignored root `.env`. Generate a separate key for each environment with `openssl rand -hex 32`. Access tokens expire after 900 seconds by default. Set `JWT_ACCESS_TTL_SECONDS` between 60 and 900 seconds to use a shorter lifetime.
