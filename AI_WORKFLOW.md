@@ -370,3 +370,9 @@
 - Verified that the existing Neon project uses PostgreSQL 18 in Singapore. Used it with a dedicated `salary_demo` database. Applied both Prisma migrations through the direct connection, provisioned the synthetic HR account, confirmed 10,000 employees and 20,100 revisions, and verified the restricted pooled login. The runtime role could create employees and salary revisions and lacked privileges to edit or delete salary history or create schema objects.
 - Render initially rejected the repository as unfetchable. After GitHub served `main` without credentials, deployed commit `7a5e972` to the [Render Static Site](https://incubyte-salary-web.onrender.com) and [Render Free Web Service](https://incubyte-salary-api-tzb0.onrender.com/health) in Singapore. Both deployments reached `live` with automatic deploys disabled.
 - Verified the live deep-link fallback and API URL embedded in the frontend bundle. Live HTTP checks passed for health, denied unauthenticated access, allowed and denied browser origins, HR login, the 10,000-employee directory, exact current salary serialization, six-currency analytics, read-only CSV preview and full CSV export. A hosted interactive browser run and the demo video remain pending. T13 stays unchecked.
+
+## Local development startup (2026-12-31 IST)
+
+- Provided the backend and frontend development commands. The user then reported that NestJS could not start because `JWT_SECRET` failed validation.
+- Confirmed the root `.env` was missing the key and added a 32-byte random value encoded as 64 hex characters. Port 3000 was occupied, so the smoke check used port 3010 and pointed Vite's proxy at it.
+- Started both development scripts with Node 24. The API health endpoint and the same endpoint through Vite both returned HTTP 200 with `status: ok`. The smoke check covered startup and proxy routing. Database connectivity and sign-in were outside its scope.
