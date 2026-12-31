@@ -246,6 +246,12 @@ Verification on two fresh PostgreSQL 17 databases created 10,000 employees and 2
 
 ## Render and Neon demo deployment
 
+The demo is live at [Salary Management](https://incubyte-salary-web.onrender.com). The [API health endpoint](https://incubyte-salary-api-tzb0.onrender.com/health) runs on a Render Free Web Service in Singapore, close to the existing Neon project. Both Render services deployed commit `7a5e972` from `main`. The dedicated `salary_demo` database uses PostgreSQL 18 and contains 10,000 synthetic employees and 20,100 salary revisions. Authorized reviewers can sign in as `hr-demo@example.test` using the password provided privately by the operator.
+
+Live HTTP checks passed for SPA deep links, CORS, HR sign-in, the seeded directory, exact salary display data, six separate analytics currencies, read-only CSV preview, and full CSV export. These checks left the seeded counts intact.
+
+### Recreate the demo environment
+
 After review and approval, make the reviewed commit available on `main`. Use a Render Static Site, a Render Free Web Service in Oregon, and a dedicated Neon Free PostgreSQL 17 project. The database and HR account are for synthetic demonstration data. Use the same reviewed revision for the operator commands and both Render services.
 
 ### 1. Prepare Neon and apply the migrations
@@ -331,7 +337,7 @@ Use the dashboard sequence below to obtain the actual service URLs. The root [`r
 
 Render Free Web Services spin down after about 15 minutes idle and can take about a minute to wake. The instance filesystem is ephemeral. Static site and API builds and traffic count against the workspace's included usage. Login throttling is in-memory and uses the connection IP, so requests through the hosting proxy can share the same five-attempt window. Neon Free scales compute to zero after five minutes of inactivity and has compute, storage and transfer allowances. Check usage in both dashboards and allow for cold starts during the demo. [Render Free limits](https://render.com/docs/free) · [Neon Free plans](https://neon.com/docs/introduction/plans) · [Neon scale to zero](https://neon.com/docs/introduction/scale-to-zero)
 
-Preparation verification passed 38 focused backend tests, 8 frontend sign-in and session tests, lint and typechecks. Both Render build commands passed from clean temporary copies. The frontend build embedded a test HTTPS API origin, and the Blueprint passed Render's published JSON Schema validation. A local PostgreSQL 17 rehearsal verified direct migration URL precedence, schema status, HR provisioning, both seed guards, and the exact fixture counts. The built production API listened on the configured wildcard port and passed login, directory, salary, analytics and CSV checks with the restricted runtime role. Render URL assignment and rewrites, the hosted Neon TLS connections, and live smoke verification remain pending.
+Preparation verification passed 38 focused backend tests, 8 frontend sign-in and session tests, lint and typechecks. Both Render build commands passed from clean temporary copies. The frontend build embedded a test HTTPS API origin, and the Blueprint passed Render's published JSON Schema validation. A local PostgreSQL 17 rehearsal verified direct migration URL precedence, schema status, HR provisioning, both seed guards, and the exact fixture counts. The built production API listened on the configured wildcard port and passed login, directory, salary, analytics and CSV checks with the restricted runtime role.
 
 ## Verify the project
 
